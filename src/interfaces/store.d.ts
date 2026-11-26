@@ -237,6 +237,7 @@ export interface IUiCompare {
     groupColumns: string[];
     customSettings: Partial<CompareSettings>;
     view: 'horizontal' | 'vertical';
+    paneMode: 'base' | 'both' | 'comp';
     resultTab: 'summary' | 'metadata' | 'data';
     showAllDifferences: boolean;
     info: {

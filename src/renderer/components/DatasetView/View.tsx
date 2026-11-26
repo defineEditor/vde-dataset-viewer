@@ -287,6 +287,7 @@ const DatasetHeaderCell: React.FC<{
         columnId: string,
         value: TableRowValue,
         isHeader?: boolean,
+        data?: { rowNumber?: number | null },
     ) => void;
     handleMouseDown: (rowIndex: number | null, columnId: string | null) => void;
     handleMouseOver: (rowIndex: number | null, columnId: string | null) => void;
@@ -467,6 +468,7 @@ const DatasetBodyCell: React.FC<{
         columnId: string,
         value: TableRowValue,
         isHeader?: boolean,
+        data?: { rowNumber?: number | null },
     ) => void;
     handleMouseDown: (rowIndex: number | null, columnId: string | null) => void;
     handleMouseOver: (rowIndex: number | null, columnId: string | null) => void;
@@ -551,6 +553,16 @@ const DatasetBodyCell: React.FC<{
             renderedCell
         );
 
+    const rawRowNumber = cell.row.original['#'];
+    const rowNumber =
+        typeof rawRowNumber === 'number'
+            ? rawRowNumber
+            : rawRowNumber !== null &&
+                rawRowNumber !== undefined &&
+                !Number.isNaN(Number(rawRowNumber))
+              ? Number(rawRowNumber)
+              : null;
+
     return (
         <TableCell
             key={cell.id}
@@ -566,6 +578,8 @@ const DatasetBodyCell: React.FC<{
                               event,
                               cell.column.id,
                               cell.getValue() as TableRowValue,
+                              false,
+                              { rowNumber },
                           )
             }
         >
@@ -601,6 +615,7 @@ const DatasetViewUI: React.FC<{
         columnId: string,
         value: TableRowValue,
         isHeader?: boolean,
+        data?: { rowNumber?: number | null },
     ) => void;
     filteredColumns?: string[];
     containerStyle?: React.CSSProperties;

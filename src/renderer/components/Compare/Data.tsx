@@ -7,6 +7,7 @@ import React, {
     useCallback,
 } from 'react';
 import { Box, CircularProgress, Typography, Stack } from '@mui/material';
+import { Theme } from '@mui/material/styles';
 import { useAppSelector, useAppDispatch } from '@redux/hooks';
 import CompareDataContainer from '@components/Compare/CompareDataContainer';
 import AppContext from '@utils/AppContext';
@@ -46,20 +47,6 @@ const styles = {
     },
     splitViewVertical: {
         height: 'calc(100% - 52px)',
-    },
-    paneHorizontal: {
-        flex: 1,
-        position: 'relative',
-        border: '1px solid',
-        borderColor: 'divider',
-        width: '50%',
-    },
-    paneVertical: {
-        flex: 1,
-        position: 'relative',
-        border: '1px solid',
-        borderColor: 'divider',
-        height: '50%',
     },
     loading: {
         display: 'flex',
@@ -125,6 +112,7 @@ const Data: React.FC = () => {
         return groupPageMaps[page] || groupPageMaps[groupPageMaps.length - 1];
     }, [hasGroupPageMaps, groupPageMaps, page]);
     const view = useAppSelector((state) => state.ui.compare.view);
+    const paneMode = useAppSelector((state) => state.ui.compare.paneMode);
     const settings = useAppSelector((state) => state.settings);
     const viewerSettings = {
         ...settings.viewer,
@@ -150,9 +138,26 @@ const Data: React.FC = () => {
 
     const baseRef = useRef<HTMLDivElement>(null);
     const compRef = useRef<HTMLDivElement>(null);
+    const prevPaneModeRef = useRef(paneMode);
+
+    // Keep scroll positions aligned when revealing a hidden pane
+    useEffect(() => {
+        const prevMode = prevPaneModeRef.current;
+        prevPaneModeRef.current = paneMode;
+        if (prevMode === paneMode) return;
+
+        if (prevMode === 'base' && baseRef.current && compRef.current) {
+            compRef.current.scrollTop = baseRef.current.scrollTop;
+            compRef.current.scrollLeft = baseRef.current.scrollLeft;
+        } else if (prevMode === 'comp' && compRef.current && baseRef.current) {
+            baseRef.current.scrollTop = compRef.current.scrollTop;
+            baseRef.current.scrollLeft = compRef.current.scrollLeft;
+        }
+    }, [paneMode]);
 
     const handleScroll =
         (source: 'base' | 'comp') => (e: React.UIEvent<HTMLDivElement>) => {
+            if (paneMode !== 'both') return;
             const target =
                 source === 'base' ? compRef.current : baseRef.current;
             if (target) {
@@ -160,6 +165,42 @@ const Data: React.FC = () => {
                 target.scrollLeft = e.currentTarget.scrollLeft;
             }
         };
+
+    const getPaneSx = useCallback(
+        (side: 'base' | 'comp') => (theme: Theme) => {
+            const isVisible = paneMode === 'both' || paneMode === side;
+            const sizeValue =
+                paneMode === 'both' ? '50%' : isVisible ? '100%' : '0%';
+            const isHorizontal = view === 'horizontal';
+
+            return {
+                flex: `0 0 ${sizeValue}`,
+                position: 'relative',
+                overflow: 'hidden',
+                border: isVisible ? '1px solid' : '0px solid',
+                borderColor: 'divider',
+                opacity: isVisible ? 1 : 0,
+                pointerEvents: isVisible ? 'auto' : 'none',
+                ...(isHorizontal
+                    ? { width: sizeValue, minWidth: 0, height: '100%' }
+                    : { height: sizeValue, minHeight: 0, width: '100%' }),
+                transition: theme.transitions.create(
+                    [
+                        'flex-basis',
+                        'width',
+                        'height',
+                        'opacity',
+                        'border-width',
+                    ],
+                    {
+                        duration: theme.transitions.duration.standard,
+                        easing: theme.transitions.easing.easeInOut,
+                    },
+                ),
+            };
+        },
+        [paneMode, view],
+    );
 
     // Map column IDs to indices for quick lookup
     const colIndicesBase = useMemo(() => {
@@ -816,13 +857,7 @@ const Data: React.FC = () => {
                 }
                 direction={view === 'horizontal' ? 'row' : 'column'}
             >
-                <Box
-                    sx={
-                        view === 'horizontal'
-                            ? styles.paneHorizontal
-                            : styles.paneVertical
-                    }
-                >
+                <Box sx={getPaneSx('base')}>
                     <CompareDataContainer
                         tableData={data.base}
                         isLoading={false}
@@ -830,8 +865,11 @@ const Data: React.FC = () => {
                         settings={viewerSettings}
                         containerRef={baseRef}
                         onScroll={handleScroll('base')}
-                        goTo={goTo}
-                        onSetGoTo={handleSetGoTo}
+                        filePath={fileBase}
+                        goTo={paneMode !== 'comp' ? goTo : undefined}
+                        onSetGoTo={
+                            paneMode !== 'comp' ? handleSetGoTo : undefined
+                        }
                         currentPage={page}
                         annotatedCells={
                             alignedGroupedData &&
@@ -862,13 +900,7 @@ const Data: React.FC = () => {
                         }
                     />
                 </Box>
-                <Box
-                    sx={
-                        view === 'horizontal'
-                            ? styles.paneHorizontal
-                            : styles.paneVertical
-                    }
-                >
+                <Box sx={getPaneSx('comp')}>
                     <CompareDataContainer
                         tableData={data.comp}
                         isLoading={false}
@@ -876,6 +908,11 @@ const Data: React.FC = () => {
                         settings={viewerSettings}
                         containerRef={compRef}
                         onScroll={handleScroll('comp')}
+                        filePath={fileComp}
+                        goTo={paneMode === 'comp' ? goTo : undefined}
+                        onSetGoTo={
+                            paneMode === 'comp' ? handleSetGoTo : undefined
+                        }
                         annotatedCells={
                             alignedGroupedData &&
                             alignedGroupedData.compGroupColIds.length > 0

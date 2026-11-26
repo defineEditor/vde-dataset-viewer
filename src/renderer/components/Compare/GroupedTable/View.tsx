@@ -310,6 +310,7 @@ const GroupedHeaderCell: React.FC<{
         columnId: string,
         value: TableRowValue,
         isHeader?: boolean,
+        data?: { rowNumber?: number | null },
     ) => void;
     handleResizeEnd: () => void;
     settings: TableSettings;
@@ -461,6 +462,7 @@ const GroupedBodyCell: React.FC<{
         columnId: string,
         value: TableRowValue,
         isHeader?: boolean,
+        data?: { rowNumber?: number | null },
     ) => void;
     settings: TableSettings;
     usePinningStyles?: boolean;
@@ -593,6 +595,8 @@ const GroupedBodyCell: React.FC<{
                                   colId,
                                   (row.original[colId] ??
                                       null) as TableRowValue,
+                                  false,
+                                  { rowNumber: null },
                               )
                 }
             >
@@ -687,6 +691,13 @@ const GroupedBodyCell: React.FC<{
                               event,
                               colId,
                               cell.getValue() as TableRowValue,
+                              false,
+                              {
+                                  rowNumber:
+                                      origRowIndex !== null
+                                          ? origRowIndex + 1
+                                          : null,
+                              },
                           )
             }
         >
@@ -717,6 +728,7 @@ interface GroupedTableViewProps {
         columnId: string,
         value: TableRowValue,
         isHeader?: boolean,
+        data?: { rowNumber?: number | null },
     ) => void;
     handleResizeEnd: () => void;
     handleScroll: (event: React.UIEvent<HTMLDivElement, UIEvent>) => void;

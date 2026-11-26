@@ -85,6 +85,7 @@ interface GroupedCompareTableProps {
         columnId: string,
         value: TableRowValue,
         isHeader?: boolean,
+        data?: { rowNumber?: number | null },
     ) => void;
     annotatedCells?: Map<string, AnnotationData> | null;
     containerRef?: React.RefObject<HTMLDivElement | null>;

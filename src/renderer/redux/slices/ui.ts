@@ -460,6 +460,12 @@ export const uiSlice = createSlice({
         setCompareView: (state, action: PayloadAction<IUiCompare['view']>) => {
             state.compare.view = action.payload;
         },
+        setComparePaneMode: (
+            state,
+            action: PayloadAction<IUiCompare['paneMode']>,
+        ) => {
+            state.compare.paneMode = action.payload;
+        },
         setComparePage: (
             state,
             action: PayloadAction<{ compareId: string; page: number }>,
@@ -646,6 +652,7 @@ export const {
     setCompareResultTab,
     setShowAllDifferences,
     setCompareView,
+    setComparePaneMode,
     setComparePage,
     initializeCompare,
     restartCompare,

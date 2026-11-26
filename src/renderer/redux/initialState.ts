@@ -124,6 +124,7 @@ export const ui: IUi = {
         fileComp: null,
         groupColumns: [],
         view: 'horizontal',
+        paneMode: 'both',
         resultTab: 'data',
         showAllDifferences: false,
         info: {},

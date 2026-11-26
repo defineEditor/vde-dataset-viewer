@@ -98,6 +98,7 @@ interface DatasetViewProps {
         columnId: string,
         value: TableRowValue,
         isHeader?: boolean,
+        data?: { rowNumber?: number | null },
     ) => void;
     currentPage?: number;
     currentMask?: IMask | null;

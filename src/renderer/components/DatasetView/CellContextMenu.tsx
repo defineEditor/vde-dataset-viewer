@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import {
     Menu,
     MenuItem,
@@ -20,9 +20,18 @@ import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import ChecklistIcon from '@mui/icons-material/Checklist';
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlined';
 import DisabledByDefaultSharpIcon from '@mui/icons-material/DisabledByDefaultSharp';
+import ShortcutIcon from '@mui/icons-material/Shortcut';
+import AppContext from '@utils/AppContext';
+import { openNewDataset } from '@utils/readData';
 import { getSafeValue } from '@utils/transformUtils';
-import { resetFilter, setFilter } from '@redux/slices/data';
-import { restartCompare } from '@redux/slices/ui';
+import { addRecent, resetFilter, setFilter } from '@redux/slices/data';
+import {
+    openDataset,
+    openSnackbar,
+    restartCompare,
+    setGoTo,
+    setPage,
+} from '@redux/slices/ui';
 
 interface ContextMenuProps {
     open: boolean;
@@ -35,6 +44,10 @@ interface ContextMenuProps {
     metadata: DatasetJsonMetadata;
     header: IHeaderCell;
     isCompare?: boolean;
+    data?: {
+        rowNumber?: number | null;
+        filePath?: string | null;
+    };
 }
 
 const CellContextMenu: React.FC<ContextMenuProps> = ({
@@ -45,8 +58,15 @@ const CellContextMenu: React.FC<ContextMenuProps> = ({
     header,
     metadata,
     isCompare = false,
+    data = undefined,
 }) => {
     const dispatch = useAppDispatch();
+    const { apiService } = useContext(AppContext);
+
+    const activeDatasetFileId = useAppSelector(
+        (state) => state.ui.currentFileId,
+    );
+    const pageSize = useAppSelector((state) => state.settings.viewer.pageSize);
 
     const currentFileId = useAppSelector((state) =>
         isCompare ? state.ui.compare.currentCompareId : state.ui.currentFileId,
@@ -196,6 +216,73 @@ const CellContextMenu: React.FC<ContextMenuProps> = ({
         }
     };
 
+    const canGoToDatasetView =
+        isCompare &&
+        typeof data?.filePath === 'string' &&
+        data.filePath.length > 0 &&
+        typeof data?.rowNumber === 'number';
+
+    const handleGoToDatasetView = async () => {
+        if (
+            !data?.filePath ||
+            typeof data.rowNumber !== 'number' ||
+            !apiService
+        ) {
+            return;
+        }
+        const newDataInfo = await openNewDataset(
+            apiService,
+            'local',
+            data.filePath,
+        );
+        if (newDataInfo.errorMessage) {
+            if (newDataInfo.errorMessage !== 'cancelled') {
+                dispatch(
+                    openSnackbar({
+                        type: 'error',
+                        message: newDataInfo.errorMessage,
+                    }),
+                );
+            }
+            return;
+        }
+        dispatch(
+            addRecent({
+                name: newDataInfo.metadata.name,
+                label: newDataInfo.metadata.label,
+                path: newDataInfo.path,
+            }),
+        );
+        dispatch(
+            openDataset({
+                fileId: newDataInfo.fileId,
+                type: newDataInfo.type,
+                name: newDataInfo.metadata.name,
+                label: newDataInfo.metadata.label,
+                mode: 'local',
+                totalRecords: newDataInfo.metadata.records,
+                currentFileId: activeDatasetFileId,
+            }),
+        );
+        const targetPage = Math.floor(
+            Math.max(data.rowNumber - 1, 0) / pageSize,
+        );
+        dispatch(
+            setPage({
+                fileId: newDataInfo.fileId,
+                page: targetPage,
+            }),
+        );
+        dispatch(
+            setGoTo({
+                fileId: newDataInfo.fileId,
+                row: data.rowNumber,
+                column: header.id,
+                cellSelection: true,
+            }),
+        );
+    };
+
     return (
         <Menu
             open={open}
@@ -203,6 +290,23 @@ const CellContextMenu: React.FC<ContextMenuProps> = ({
             anchorReference="anchorPosition"
             anchorPosition={anchorPosition}
         >
+            {canGoToDatasetView && (
+                <>
+                    <ListSubheader>Navigation</ListSubheader>
+                    <Divider />
+                    <MenuItem
+                        onClick={() => {
+                            onClose({}, 'action');
+                            handleGoToDatasetView();
+                        }}
+                    >
+                        <ListItemIcon>
+                            <ShortcutIcon fontSize="small" />
+                        </ListItemIcon>
+                        <ListItemText>Open in dataset view</ListItemText>
+                    </MenuItem>
+                </>
+            )}
             <ListSubheader>New Filter</ListSubheader>
             <Divider />
             <MenuItem
