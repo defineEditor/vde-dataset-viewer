@@ -912,21 +912,21 @@ const AllDifferencesModal: React.FC<AllDifferencesModalProps> = ({
                                                             )}
                                                         </TableCell>
                                                         <TableCell>
-                                                            {!isWholeRow && (
-                                                                <IconButton
-                                                                    size="small"
-                                                                    onClick={() =>
-                                                                        handleCopyItems(
-                                                                            [
-                                                                                diff,
-                                                                            ],
-                                                                            `Copied to clipboard ${diff.col}:${rowLabel} difference`,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <ContentCopyIcon fontSize="small" />
-                                                                </IconButton>
-                                                            )}
+                                                            <IconButton
+                                                                size="small"
+                                                                onClick={() =>
+                                                                    handleCopyItems(
+                                                                        [diff],
+                                                                        `Copied to clipboard ${
+                                                                            isWholeRow
+                                                                                ? 'Whole Row'
+                                                                                : diff.col
+                                                                        }:${rowLabel} difference`,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <ContentCopyIcon fontSize="small" />
+                                                            </IconButton>
                                                         </TableCell>
                                                     </TableRow>
                                                 );
