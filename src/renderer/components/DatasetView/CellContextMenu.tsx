@@ -295,7 +295,11 @@ const CellContextMenu: React.FC<ContextMenuProps> = ({
                     <ListSubheader>Navigation</ListSubheader>
                     <Divider />
                     <MenuItem
+                        disabled={currentFilter !== null}
                         onClick={() => {
+                            if (currentFilter !== null) {
+                                return;
+                            }
                             onClose({}, 'action');
                             handleGoToDatasetView();
                         }}
