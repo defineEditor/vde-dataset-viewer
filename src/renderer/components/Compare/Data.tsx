@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { Box, CircularProgress, Typography, Stack } from '@mui/material';
 import { Theme } from '@mui/material/styles';
+import { useAppTheme } from '@renderer/theme';
 import { useAppSelector, useAppDispatch } from '@redux/hooks';
 import CompareDataContainer from '@components/Compare/CompareDataContainer';
 import AppContext from '@utils/AppContext';
@@ -58,6 +59,18 @@ const styles = {
 
 const emptyArray = [];
 
+const clampScrollOffset = (
+    value: number,
+    scrollSize: number,
+    clientSize: number,
+) => {
+    const max = scrollSize - clientSize;
+    if (max <= 0 && scrollSize === 0 && clientSize === 0) {
+        return Math.max(0, value);
+    }
+    return Math.min(Math.max(0, value), Math.max(0, max));
+};
+
 const closeCompareFiles = (compareId: string, apiService: ApiService) => {
     const openedCompareFiles = apiService
         .getOpenedFiles()
@@ -72,6 +85,8 @@ const closeCompareFiles = (compareId: string, apiService: ApiService) => {
 const Data: React.FC = () => {
     const { apiService } = useContext(AppContext);
     const dispatch = useAppDispatch();
+    const appTheme = useAppTheme();
+    const { rowSize } = appTheme.densitySettings.table;
 
     const pageSize = useAppSelector((state) => state.settings.viewer.pageSize);
     const ignoreColumnCase = useAppSelector(
@@ -136,9 +151,32 @@ const Data: React.FC = () => {
     }>({ base: null, comp: null, baseRowOffset: 0, compRowOffset: 0 });
     const [loading, setLoading] = useState(false);
 
+    const splitContainerRef = useRef<HTMLDivElement>(null);
     const baseRef = useRef<HTMLDivElement>(null);
     const compRef = useRef<HTMLDivElement>(null);
     const prevPaneModeRef = useRef(paneMode);
+    const activeScrollSourceRef = useRef<'base' | 'comp' | 'wheel' | null>(
+        null,
+    );
+    const scrollUnlockRafRef = useRef<number | null>(null);
+
+    const scheduleUnlockScrollSource = useCallback(() => {
+        if (scrollUnlockRafRef.current !== null) {
+            cancelAnimationFrame(scrollUnlockRafRef.current);
+        }
+        scrollUnlockRafRef.current = requestAnimationFrame(() => {
+            activeScrollSourceRef.current = null;
+            scrollUnlockRafRef.current = null;
+        });
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            if (scrollUnlockRafRef.current !== null) {
+                cancelAnimationFrame(scrollUnlockRafRef.current);
+            }
+        };
+    }, []);
 
     // Keep scroll positions aligned when revealing a hidden pane
     useEffect(() => {
@@ -147,24 +185,119 @@ const Data: React.FC = () => {
         if (prevMode === paneMode) return;
 
         if (prevMode === 'base' && baseRef.current && compRef.current) {
+            activeScrollSourceRef.current = 'base';
             compRef.current.scrollTop = baseRef.current.scrollTop;
             compRef.current.scrollLeft = baseRef.current.scrollLeft;
+            scheduleUnlockScrollSource();
         } else if (prevMode === 'comp' && compRef.current && baseRef.current) {
+            activeScrollSourceRef.current = 'comp';
             baseRef.current.scrollTop = compRef.current.scrollTop;
             baseRef.current.scrollLeft = compRef.current.scrollLeft;
+            scheduleUnlockScrollSource();
         }
-    }, [paneMode]);
+    }, [paneMode, scheduleUnlockScrollSource]);
 
-    const handleScroll =
+    const isSplitRendered =
+        !loading &&
+        Boolean(data.base) &&
+        Boolean(data.comp) &&
+        !noDataDifferences;
+
+    // Synchronously apply wheel/trackpad deltas to both panes in the same frame
+    useEffect(() => {
+        const container = splitContainerRef.current;
+        if (!container || paneMode !== 'both' || !isSplitRendered) {
+            return undefined;
+        }
+
+        const handleWheel = (e: WheelEvent) => {
+            if (e.ctrlKey || e.metaKey) {
+                return;
+            }
+            const baseEl = baseRef.current;
+            const compEl = compRef.current;
+            if (!baseEl || !compEl) {
+                return;
+            }
+            const targetNode = e.target as Node | null;
+            if (
+                targetNode &&
+                !baseEl.contains(targetNode) &&
+                !compEl.contains(targetNode)
+            ) {
+                return;
+            }
+
+            const leaderEl =
+                targetNode && compEl.contains(targetNode) ? compEl : baseEl;
+
+            let dx = e.deltaX;
+            let dy = e.deltaY;
+
+            if (e.deltaMode === 1) {
+                dx *= rowSize;
+                dy *= rowSize;
+            } else if (e.deltaMode === 2) {
+                dx *= leaderEl.clientWidth || rowSize * 10;
+                dy *= leaderEl.clientHeight || rowSize * 10;
+            }
+
+            if (e.shiftKey && dx === 0 && dy !== 0) {
+                dx = dy;
+                dy = 0;
+            }
+
+            if (dx === 0 && dy === 0) {
+                return;
+            }
+
+            e.preventDefault();
+
+            const nextTop = clampScrollOffset(
+                leaderEl.scrollTop + dy,
+                leaderEl.scrollHeight,
+                leaderEl.clientHeight,
+            );
+            const nextLeft = clampScrollOffset(
+                leaderEl.scrollLeft + dx,
+                leaderEl.scrollWidth,
+                leaderEl.clientWidth,
+            );
+
+            activeScrollSourceRef.current = 'wheel';
+            baseEl.scrollTop = nextTop;
+            baseEl.scrollLeft = nextLeft;
+            compEl.scrollTop = nextTop;
+            compEl.scrollLeft = nextLeft;
+            scheduleUnlockScrollSource();
+        };
+
+        container.addEventListener('wheel', handleWheel, { passive: false });
+        return () => {
+            container.removeEventListener('wheel', handleWheel);
+        };
+    }, [paneMode, isSplitRendered, rowSize, scheduleUnlockScrollSource]);
+
+    const handleScroll = useCallback(
         (source: 'base' | 'comp') => (e: React.UIEvent<HTMLDivElement>) => {
             if (paneMode !== 'both') return;
+            if (
+                activeScrollSourceRef.current !== null &&
+                activeScrollSourceRef.current !== source
+            ) {
+                return;
+            }
             const target =
                 source === 'base' ? compRef.current : baseRef.current;
             if (target) {
+                activeScrollSourceRef.current = source;
                 target.scrollTop = e.currentTarget.scrollTop;
                 target.scrollLeft = e.currentTarget.scrollLeft;
+                scheduleUnlockScrollSource();
             }
-        };
+        },
+        [paneMode, scheduleUnlockScrollSource],
+    );
 
     const getPaneSx = useCallback(
         (side: 'base' | 'comp') => (theme: Theme) => {
@@ -850,6 +983,7 @@ const Data: React.FC = () => {
             }
         >
             <Stack
+                ref={splitContainerRef}
                 sx={
                     view === 'horizontal'
                         ? styles.splitViewHorizontal
