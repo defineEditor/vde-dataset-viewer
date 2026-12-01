@@ -254,7 +254,8 @@ const DatasetView: React.FC<DatasetViewProps> = ({
     }, [
         tableData.header,
         tableData.metadata.columns,
-        settings,
+        settings.showLabels,
+        settings.hideRowNumbers,
         reduxShowLabels,
         theme.densitySettings.table.rowNumberWidth,
     ]);
@@ -340,10 +341,18 @@ const DatasetView: React.FC<DatasetViewProps> = ({
     // Height measurements
     const { tableHeight, viewContainerRef } = useTableHeight();
 
+    const columnPinning = useMemo(
+        () => ({
+            start: pinnedLeftColumnIds,
+            end: emptyArray as string[],
+        }),
+        [pinnedLeftColumnIds],
+    );
+
     // Initial rows;
     const { data } = tableData;
     const table = useTable<DatasetTableFeatures, ITableRow>({
-        data: isLoading ? [] : data,
+        data: isLoading ? (emptyArray as ITableRow[]) : data,
         columns,
         features: datasetFeatures,
         debugTable: settings.debug,
@@ -351,20 +360,12 @@ const DatasetView: React.FC<DatasetViewProps> = ({
         state: {
             sorting,
             columnVisibility,
-            columnPinning: {
-                start: pinnedLeftColumnIds,
-                end: [],
-            },
+            columnPinning,
         },
         onSortingChange: handleSetSorting,
     });
 
-    const rows = useMemo(() => {
-        if (isLoading === false && data.length > 0 && sorting !== undefined) {
-            return table.getRowModel().rows;
-        }
-        return [];
-    }, [table, data, isLoading, sorting]);
+    const { rows } = table.getRowModel();
 
     const visibleColumns = table.getVisibleLeafColumns();
     const visibleColumnIds = useMemo(
@@ -531,6 +532,10 @@ const DatasetView: React.FC<DatasetViewProps> = ({
     );
     const [selecting, setSelecting] = useState(false);
     const [startCell, setStartCell] = useState<SelectionAnchor | null>(null);
+
+    useEffect(() => {
+        setHighlightedCells({});
+    }, [data, sorting, currentPage]);
 
     const allRowIndices = useMemo(
         () => Array.from({ length: rows.length }, (_unused, row) => row),
@@ -747,7 +752,11 @@ const DatasetView: React.FC<DatasetViewProps> = ({
 
     // When reloading dataset, save the scroll position and reset it after data is loaded
     const reloadRequested = useAppSelector((state) => state.ui.reloadRequested);
+    const prevReloadRequestedRef = useRef(reloadRequested);
     useEffect(() => {
+        const wasReloadRequested = prevReloadRequestedRef.current;
+        prevReloadRequestedRef.current = reloadRequested;
+
         if (reloadRequested) {
             dispatch(
                 setDatasetScrollPosition({
@@ -756,17 +765,24 @@ const DatasetView: React.FC<DatasetViewProps> = ({
                     offsetX: scrollPosRef.current.offsetX,
                 }),
             );
-        } else if (tableContainerRef?.current) {
-            // In case reload is finished, restore the scroll position
-            requestAnimationFrame(() => {
-                tableContainerRef.current!.scrollTop = scrollPositionY;
-            });
+            return undefined;
         }
+
+        if (wasReloadRequested && tableContainerRef.current) {
+            // In case reload is finished, restore the scroll position
+            const frameId = requestAnimationFrame(() => {
+                if (tableContainerRef.current) {
+                    tableContainerRef.current.scrollTop = scrollPositionY;
+                }
+            });
+            return () => cancelAnimationFrame(frameId);
+        }
+
+        return undefined;
     }, [
         dispatch,
         reloadRequested,
         tableData.fileId,
-        scrollPosRef,
         tableContainerRef,
         scrollPositionY,
     ]);
@@ -1088,10 +1104,13 @@ const DatasetView: React.FC<DatasetViewProps> = ({
         onSetSelect,
     ]);
 
-    const updatedSettings = {
-        ...settings,
-        height: tableHeight,
-    };
+    const updatedSettings = useMemo(
+        () => ({
+            ...settings,
+            height: tableHeight,
+        }),
+        [settings, tableHeight],
+    );
 
     const handleProfileRender = useCallback(
         (

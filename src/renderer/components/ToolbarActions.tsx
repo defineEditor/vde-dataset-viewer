@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useContext } from 'react';
 import { Tooltip, IconButton, Stack } from '@mui/material';
 import ZoomInMapIcon from '@mui/icons-material/ZoomInMap';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
@@ -6,12 +6,13 @@ import Brightness6Icon from '@mui/icons-material/Brightness6';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
 import ViewCompact from '@mui/icons-material/ViewCompact';
 import ViewCozy from '@mui/icons-material/ViewCozy';
+import SaveIcon from '@mui/icons-material/Save';
+import store from '@redux/store';
 import { setZoomLevel } from '@redux/slices/ui';
-import {
-    toggleColorMode,
-    toggleCompactMode,
-} from '@redux/slices/settings';
+import { toggleColorMode, toggleCompactMode } from '@redux/slices/settings';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
+import { dehydrateState } from '@redux/stateUtils';
+import AppContext from '@utils/AppContext';
 
 const styles = {
     main: {
@@ -26,11 +27,18 @@ const styles = {
 
 const ToolbarActions: React.FC = () => {
     const dispatch = useAppDispatch();
+    const { apiService } = useContext(AppContext);
+    const isDevelopment = apiService?.isDevelopment?.() ?? false;
     const currentZoomLevel = useAppSelector((state) => state.ui.zoomLevel);
     const colorMode = useAppSelector((state) => state.settings.other.colorMode);
     const compactMode = useAppSelector(
         (state) => state.settings.other.compactMode,
     );
+
+    const handleSave = useCallback(() => {
+        const state = dehydrateState(store.getState());
+        apiService.saveLocalStore({ reduxStore: state });
+    }, [apiService]);
 
     const handleToggleCompactMode = useCallback(() => {
         dispatch(toggleCompactMode());
@@ -46,6 +54,13 @@ const ToolbarActions: React.FC = () => {
 
     return (
         <Stack sx={styles.main} direction="row" spacing={1}>
+            {isDevelopment && (
+                <Tooltip title="Save" enterDelay={1000} placement="left">
+                    <IconButton onClick={handleSave}>
+                        <SaveIcon sx={styles.iconColor} />
+                    </IconButton>
+                </Tooltip>
+            )}
             {currentZoomLevel !== 0 && (
                 <Tooltip title="Reset Zoom" enterDelay={1000}>
                     <IconButton

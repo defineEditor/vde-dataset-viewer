@@ -15,10 +15,7 @@ import {
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import { resetSettings, setSettings } from '@redux/slices/settings';
 import { openSnackbar, setSettingsTab } from '@redux/slices/ui';
-import {
-    resetValidatorInfo,
-    setValidatorData,
-} from '@redux/slices/data';
+import { resetValidatorInfo, setValidatorData } from '@redux/slices/data';
 import AppContext from '@utils/AppContext';
 import store from '@redux/store';
 import { dehydrateState } from '@redux/stateUtils';
