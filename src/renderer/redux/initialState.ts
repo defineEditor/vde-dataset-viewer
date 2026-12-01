@@ -71,7 +71,6 @@ export const settings: ISettings = {
     },
     compare: {
         tolerance: 10e-12,
-        idColumns: [],
         maxDiffCount: 100,
         maxColumnDiffCount: 50,
         ignorePattern: '',
@@ -123,7 +122,9 @@ export const ui: IUi = {
         startCompare: false,
         fileBase: null,
         fileComp: null,
+        groupColumns: [],
         view: 'horizontal',
+        paneMode: 'both',
         resultTab: 'data',
         showAllDifferences: false,
         info: {},

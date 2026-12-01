@@ -234,8 +234,10 @@ export interface IUiCompare {
     startCompare: boolean;
     fileBase: string | null;
     fileComp: string | null;
+    groupColumns: string[];
     customSettings: Partial<CompareSettings>;
     view: 'horizontal' | 'vertical';
+    paneMode: 'base' | 'both' | 'comp';
     resultTab: 'summary' | 'metadata' | 'data';
     showAllDifferences: boolean;
     info: {
@@ -310,7 +312,11 @@ export interface CompareData {
             datasetDiff: DatasetDiff | null;
         };
     };
-    recentCompares: { fileBase: string; fileComp: string }[];
+    recentCompares: {
+        fileBase: string;
+        fileComp: string;
+        groupColumns?: string[];
+    }[];
 }
 
 export interface IData {

@@ -15,6 +15,10 @@ interface ContextMenuProps {
     header: IHeaderCell;
     isHeader?: boolean;
     isCompare?: boolean;
+    data?: {
+        rowNumber?: number | null;
+        filePath?: string | null;
+    };
 }
 
 const ContextMenu: React.FC<ContextMenuProps> = ({
@@ -26,6 +30,7 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
     header,
     isHeader = false,
     isCompare = false,
+    data = undefined,
 }) => {
     if (isHeader) {
         if (isCompare) {
@@ -50,6 +55,7 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
             metadata={metadata}
             header={header}
             isCompare={isCompare}
+            data={data}
         />
     );
 };

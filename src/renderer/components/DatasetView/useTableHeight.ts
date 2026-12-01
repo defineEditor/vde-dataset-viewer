@@ -44,6 +44,30 @@ const useTableHeight = () => {
         }
     }, [tableHeight, measureHeight]);
 
+    // Track container resizes (e.g. animated compare pane expansion/collapse)
+    useEffect(() => {
+        const element = viewContainerRef.current;
+        if (!element || typeof ResizeObserver === 'undefined') {
+            return undefined;
+        }
+
+        const observer = new ResizeObserver((entries) => {
+            const entry = entries[0];
+            if (!entry) {
+                return;
+            }
+            const nextHeight = entry.contentRect.height;
+            if (nextHeight > 0) {
+                setTableHeight((prev) =>
+                    Math.abs(prev - nextHeight) >= 1 ? nextHeight : prev,
+                );
+            }
+        });
+
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
+
     return { tableHeight, viewContainerRef };
 };
 

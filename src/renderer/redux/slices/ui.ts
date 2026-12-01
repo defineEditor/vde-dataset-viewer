@@ -460,6 +460,12 @@ export const uiSlice = createSlice({
         setCompareView: (state, action: PayloadAction<IUiCompare['view']>) => {
             state.compare.view = action.payload;
         },
+        setComparePaneMode: (
+            state,
+            action: PayloadAction<IUiCompare['paneMode']>,
+        ) => {
+            state.compare.paneMode = action.payload;
+        },
         setComparePage: (
             state,
             action: PayloadAction<{ compareId: string; page: number }>,
@@ -539,12 +545,14 @@ export const uiSlice = createSlice({
             action: PayloadAction<{
                 fileBase: string;
                 fileComp: string;
+                groupColumns: string[];
                 customSettings?: Partial<CompareSettings>;
             }>,
         ) => {
             state.compare.startCompare = true;
             state.compare.fileBase = action.payload.fileBase;
             state.compare.fileComp = action.payload.fileComp;
+            state.compare.groupColumns = action.payload.groupColumns;
             if (action.payload.customSettings) {
                 state.compare.customSettings = action.payload.customSettings;
             } else {
@@ -644,6 +652,7 @@ export const {
     setCompareResultTab,
     setShowAllDifferences,
     setCompareView,
+    setComparePaneMode,
     setComparePage,
     initializeCompare,
     restartCompare,
