@@ -86,6 +86,8 @@ type PinningStyle = (theme: Theme) => React.CSSProperties;
 const styles = {
     fullHeight: {
         height: '100%',
+        minHeight: 0,
+        overflow: 'hidden',
     },
 };
 
