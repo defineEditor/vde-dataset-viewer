@@ -9,6 +9,7 @@ import {
     ColumnMetadata,
     DatasetJsonMetadata,
     FileInfo,
+    FolderContents,
     InputFileExtension,
     ItemDataArray,
     ItemDescription,
@@ -20,6 +21,7 @@ import Filter from 'js-array-filter';
 import crypto from 'crypto';
 import path from 'path';
 import FileWatcher from '@/main/managers/fileWatcher';
+import { inputFileExtension } from '@/misc/constants';
 
 const getHash = (str: string, lastModified: number): string => {
     const hash = crypto
@@ -666,6 +668,60 @@ class FileManager {
         );
         const filesInfo = await Promise.all(filesInfoPromises);
         return filesInfo;
+    };
+
+    // List child folders and supported dataset files located directly in a folder
+    public getFolderFiles = async (
+        event: IpcMainInvokeEvent,
+        folderPath: string,
+    ): Promise<FolderContents> => {
+        const resolvedPath = path.resolve(folderPath);
+        const parent = path.dirname(resolvedPath);
+        const parentPath = parent !== resolvedPath ? parent : null;
+        const compareNames = (a: string, b: string) =>
+            a.localeCompare(b, undefined, { sensitivity: 'base' });
+        try {
+            const stats = await fsPromises.stat(resolvedPath);
+            if (!stats.isDirectory()) {
+                return {
+                    folderPath: resolvedPath,
+                    parentPath,
+                    folders: [],
+                    files: [],
+                };
+            }
+            const entries = await fsPromises.readdir(resolvedPath, {
+                withFileTypes: true,
+            });
+            const folders = entries
+                .filter((entry) => entry.isDirectory())
+                .map((entry) => ({
+                    name: entry.name,
+                    fullPath: path.join(resolvedPath, entry.name),
+                }))
+                .sort((a, b) => compareNames(a.name, b.name));
+            const filePaths = entries
+                .filter(
+                    (entry) =>
+                        entry.isFile() &&
+                        (inputFileExtension as readonly string[]).includes(
+                            path.extname(entry.name).slice(1).toLowerCase(),
+                        ),
+                )
+                .map((entry) => path.join(resolvedPath, entry.name))
+                .sort((a, b) =>
+                    compareNames(path.basename(a), path.basename(b)),
+                );
+            const files = await this.getFilesInfo(event, filePaths);
+            return { folderPath: resolvedPath, parentPath, folders, files };
+        } catch (error) {
+            return {
+                folderPath: resolvedPath,
+                parentPath,
+                folders: [],
+                files: [],
+            };
+        }
     };
 
     public getWatcherStats(): { [key: string]: string } {

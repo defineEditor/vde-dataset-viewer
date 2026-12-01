@@ -135,6 +135,9 @@ const openDirectoryDialog: ElectronApi['openDirectoryDialog'] = (
 const getFilesInfo: ElectronApi['getFilesInfo'] = (filePaths) =>
     ipcRenderer.invoke('main:getFilesInfo', filePaths);
 
+const getFolderFiles: ElectronApi['getFolderFiles'] = (folderPath) =>
+    ipcRenderer.invoke('main:getFolderFiles', folderPath);
+
 const deleteValidationReport: ElectronApi['deleteValidationReport'] = (
     fileName,
 ) => ipcRenderer.invoke('main:deleteValidationReport', fileName);
@@ -267,6 +270,7 @@ contextBridge.exposeInMainWorld('electron', {
     openFileDialog,
     openDirectoryDialog,
     getFilesInfo,
+    getFolderFiles,
     deleteValidationReport,
     compareValidationReports,
     showValidationLog,

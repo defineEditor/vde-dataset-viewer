@@ -34,6 +34,18 @@ export const mainTaskTypes = {
     COMPARE: 'compare',
 } as const;
 
+export const inputFileExtension = [
+    'xpt',
+    'sas7bdat',
+    'sav',
+    'dta',
+    'zsav',
+    'por',
+    'json',
+    'ndjson',
+    'dsjc',
+] as const;
+
 export type ModalType = (typeof modals)[keyof typeof modals];
 export type AllowedPathnames = (typeof paths)[keyof typeof paths];
 export type MainTaskType = (typeof mainTaskTypes)[keyof typeof mainTaskTypes];

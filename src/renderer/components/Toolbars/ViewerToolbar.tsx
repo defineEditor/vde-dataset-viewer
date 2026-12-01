@@ -181,12 +181,14 @@ const Header: React.FC = () => {
     }, [dispatch, apiService, currentFileId]);
 
     const handleToggleSidebar = useCallback(() => {
+        // Sidebar shows datasets from the local folder, so it is local only
+        if (currentFileMode !== 'local') {
+            return;
+        }
         dispatch(toggleSidebar());
-    }, [dispatch]);
+    }, [dispatch, currentFileMode]);
 
-    const handleSwitchClick = useCallback(() => {
-        dispatch(toggleSidebar());
-    }, [dispatch]);
+    const handleSwitchClick = handleToggleSidebar;
 
     const handleValidateClick = useCallback(() => {
         dispatch(openModal({ type: modals.VALIDATOR, data: {} }));
@@ -300,10 +302,14 @@ const Header: React.FC = () => {
                     onClick={handleSwitchClick}
                     id="filterData"
                     size="small"
+                    disabled={currentFileMode !== 'local'}
                 >
                     <NextPlanOutlinedIcon
                         sx={{
-                            color: 'grey.600',
+                            color:
+                                currentFileMode !== 'local'
+                                    ? 'grey.500'
+                                    : 'grey.600',
                         }}
                     />
                 </IconButton>

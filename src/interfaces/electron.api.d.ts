@@ -9,6 +9,7 @@ import {
     ICheckUpdateResult,
     IFetchResponse,
     FileInfo,
+    FolderContents,
     MainTask,
     TableRowValue,
     TaskProgress,
@@ -101,6 +102,7 @@ export interface ElectronApi {
     }) => Promise<FileInfo[] | null>;
     openDirectoryDialog: (initialFolder: string | null) => Promise<string>;
     getFilesInfo: (filePaths: string[]) => Promise<FileInfo[]>;
+    getFolderFiles: (folderPath: string) => Promise<FolderContents>;
     deleteValidationReport: (fileName: string) => Promise<boolean>;
     getValidationReport: (
         fileName: string,

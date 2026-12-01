@@ -760,7 +760,11 @@ process.parentPort.once(
 
         if (file.format === 'xpt') {
             await convertXpt(file, options, sendMessage);
-        } else if (file.format === 'json' || file.format === 'ndjson') {
+        } else if (
+            file.format === 'json' ||
+            file.format === 'ndjson' ||
+            file.format === 'dsjc'
+        ) {
             await convertJson(file, options, sendMessage);
         } else if (
             ['sas7bdat', 'sav', 'dta', 'zsav', 'por'].includes(file.format)

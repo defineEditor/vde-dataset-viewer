@@ -1,7 +1,10 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect, useMemo } from 'react';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import { openDataset, closeDataset } from '@redux/slices/ui';
 import AppContext from '@utils/AppContext';
+import handleOpenDatasetFile from '@utils/handleOpenDataset';
+import getFolderName from '@utils/getFolderName';
+import { FileInfo } from '@interfaces/common';
 import {
     TextField,
     List,
@@ -11,6 +14,8 @@ import {
     IconButton,
     Drawer,
     Stack,
+    Tooltip,
+    Typography,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
@@ -20,7 +25,7 @@ const styles = {
         zIndex: 9001,
     },
     paper: {
-        minWidth: '150px',
+        minWidth: '400px',
     },
     filter: {
         m: 0,
@@ -40,6 +45,20 @@ const styles = {
         pr: 1,
         mb: 1,
     },
+    folder: {
+        px: 2,
+        py: 1,
+        fontWeight: 'bold',
+        color: 'grey.700',
+        overflowX: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+    },
+    empty: {
+        px: 2,
+        py: 1,
+        color: 'grey.600',
+    },
     filterInput: {
         py: 1,
     },
@@ -55,66 +74,110 @@ const DatasetSidebar: React.FC<{
     const dispatch = useAppDispatch();
     const { apiService } = useContext(AppContext);
     const [filterText, setFilterText] = useState('');
+    const [folderFiles, setFolderFiles] = useState<FileInfo[]>([]);
+    // Used to force re-reading of opened files after a dataset is closed
+    const [version, setVersion] = useState(0);
 
-    const [openedFiles, setOpenedFiles] = useState(
-        apiService.getOpenedFiles().filter((file) => file.mode === 'local'),
-    );
     const loadedRecords = useAppSelector((state) => state.data.loadedRecords);
-
     const currentFileId = useAppSelector((state) => state.ui.currentFileId);
-
-    const currentFileIndex = openedFiles.findIndex(
-        (file) => file.fileId === currentFileId,
-    );
 
     const [selectedIndex, setSelectedIndex] = useState(0);
 
-    useEffect(() => {
-        // If the number of opened files changes, update the state
-        const newOpenedFiles = apiService
+    const currentFile = apiService
+        .getOpenedFiles()
+        .find((file) => file.fileId === currentFileId);
+    // Sidebar works only for locally opened datasets
+    const isLocal = currentFile?.mode === 'local';
+    const currentPath = isLocal ? currentFile.path : '';
+    const folderPath = currentPath ? getFolderName(currentPath) : '';
+    const folderLabel = folderPath
+        ? folderPath.split(window.electron.isWindows ? '\\' : '/').at(-1) ||
+          folderPath
+        : '';
+
+    // Datasets which are opened in the current window, by path
+    const openedByPath = useMemo(() => {
+        const map = new Map<string, string>();
+        apiService
             .getOpenedFiles()
-            .filter((file) => file.mode === 'local');
+            .filter(
+                (file) =>
+                    file.mode === 'local' &&
+                    !file.compareId &&
+                    Object.prototype.hasOwnProperty.call(
+                        loadedRecords,
+                        file.fileId,
+                    ),
+            )
+            .forEach((file) => map.set(file.path, file.fileId));
+        return map;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [apiService, loadedRecords, currentFileId, version]);
 
-        // Show only files with loaded records
-        const openedFilesWithRecords = newOpenedFiles.filter((file) =>
-            Object.prototype.hasOwnProperty.call(loadedRecords, file.fileId),
-        );
+    // Load datasets located in the same folder as the current dataset
+    useEffect(() => {
+        if (!open || !folderPath) {
+            return undefined;
+        }
+        let cancelled = false;
+        const loadFolderFiles = async () => {
+            let files: FileInfo[] = [];
+            try {
+                files = await apiService.getFolderFiles(folderPath);
+            } catch (error) {
+                files = [];
+            }
+            if (!cancelled) {
+                setFolderFiles(files);
+            }
+        };
+        loadFolderFiles();
+        return () => {
+            cancelled = true;
+        };
+    }, [apiService, open, folderPath]);
 
-        setOpenedFiles(openedFilesWithRecords);
-    }, [apiService, currentFileId, loadedRecords]);
-
-    const filteredFiles = openedFiles
-        .filter((file) =>
-            file.name?.toLowerCase().includes(filterText.toLowerCase()),
-        )
-        .map((file) => {
-            // Get the last folder name from the file path
-            const separator = window.electron.isWindows ? '\\' : '/';
-            const folderName = file.path.split(separator).at(-2);
-
-            return {
-                ...file,
-                folderName,
-            };
-        });
+    const filteredFiles = folderFiles.filter((file) =>
+        file.filename.toLowerCase().includes(filterText.toLowerCase()),
+    );
 
     // When sidebar is open, set the current file as selected
     useEffect(() => {
         if (open) {
-            setSelectedIndex(currentFileIndex);
             setFilterText('');
         }
-    }, [open, currentFileIndex]);
+    }, [open]);
 
-    // Reset selected index when filtered files change
     useEffect(() => {
-        setSelectedIndex(filteredFiles.length > 0 ? 0 : -1);
-    }, [filteredFiles.length]);
+        const currentIndex = filteredFiles.findIndex(
+            (file) => file.fullPath === currentPath,
+        );
+        if (filterText === '' && currentIndex >= 0) {
+            setSelectedIndex(currentIndex);
+        } else {
+            setSelectedIndex(filteredFiles.length > 0 ? 0 : -1);
+        }
+        // Reset only when the list or filter changes
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [filteredFiles.length, filterText, folderFiles, open]);
 
-    const handleOpenDataset = (fileId: string) => {
+    const handleOpenDataset = (file: FileInfo) => {
         onClose();
         setFilterText('');
-        dispatch(openDataset({ fileId, currentFileId }));
+        if (file.fullPath === currentPath) {
+            return;
+        }
+        const openedFileId = openedByPath.get(file.fullPath);
+        if (openedFileId) {
+            dispatch(openDataset({ fileId: openedFileId, currentFileId }));
+        } else {
+            handleOpenDatasetFile(
+                file.fullPath,
+                currentFileId,
+                dispatch,
+                apiService,
+            );
+        }
     };
 
     const handleCloseDataset = (
@@ -128,33 +191,29 @@ const DatasetSidebar: React.FC<{
             }),
         );
         apiService.close(fileId);
-        setOpenedFiles(
-            apiService.getOpenedFiles().filter((file) => file.mode === 'local'),
-        );
-        const newFileIndex = apiService
-            .getOpenedFiles()
-            .findIndex((file) => file.fileId === currentFileId);
-        setSelectedIndex(newFileIndex);
+        setVersion((prev) => prev + 1);
     };
 
     const handleOpenInNewWindow = (
         event: React.MouseEvent<HTMLElement>,
-        fileId: string,
-        filePath: string,
+        file: FileInfo,
     ) => {
         event.stopPropagation();
-        // Close the dataset in the current window
-        handleCloseDataset(event, fileId);
-        // Open the dataset in a new window
+        // Close the dataset in the current window if it is opened there
+        const openedFileId = openedByPath.get(file.fullPath);
+        if (openedFileId) {
+            handleCloseDataset(event, openedFileId);
+        }
+        // If Shift key is pressed, resize the current window to the left half of the screen and the new window to the right half
         // If Ctrl key is pressed, resize the current window to the top half of the screen and the new window to the bottom half
         if (event.shiftKey) {
-            apiService.openInNewWindow(filePath, 'right');
+            apiService.openInNewWindow(file.fullPath, 'right');
             apiService.resizeWindow('left');
         } else if (event.ctrlKey) {
-            apiService.openInNewWindow(filePath, 'bottom');
+            apiService.openInNewWindow(file.fullPath, 'bottom');
             apiService.resizeWindow('top');
         } else {
-            apiService.openInNewWindow(filePath);
+            apiService.openInNewWindow(file.fullPath);
         }
     };
 
@@ -179,13 +238,18 @@ const DatasetSidebar: React.FC<{
                     selectedIndex >= 0 &&
                     selectedIndex < filteredFiles.length
                 ) {
-                    handleOpenDataset(filteredFiles[selectedIndex].fileId);
+                    handleOpenDataset(filteredFiles[selectedIndex]);
                 }
                 break;
             default:
                 break;
         }
     };
+
+    // Not available for remote datasets
+    if (!isLocal) {
+        return null;
+    }
 
     return (
         <Drawer
@@ -195,66 +259,95 @@ const DatasetSidebar: React.FC<{
             slotProps={{ paper: { sx: styles.paper } }}
             anchor="left"
         >
-            <TextField
-                autoFocus
-                variant="filled"
-                value={filterText}
-                onChange={(e) => setFilterText(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Filter by name"
-                sx={styles.filter}
-                slotProps={{ input: { sx: styles.filterInput } }}
-            />
-            <List>
-                {filteredFiles.map((file, index) => (
-                    <ListItem
-                        key={file.fileId}
-                        sx={styles.item}
-                        secondaryAction={
-                            <Stack direction="row" spacing={1}>
-                                <IconButton
-                                    onClick={(event) =>
-                                        handleOpenInNewWindow(
-                                            event,
-                                            file.fileId,
-                                            file.path,
-                                        )
-                                    }
+            <Stack direction="column">
+                <TextField
+                    autoFocus
+                    variant="filled"
+                    value={filterText}
+                    onChange={(e) => setFilterText(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Filter by name"
+                    sx={styles.filter}
+                    slotProps={{ input: { sx: styles.filterInput } }}
+                />
+                <Tooltip title={folderPath} placement="right">
+                    <Typography variant="body2" sx={styles.folder}>
+                        {folderLabel}
+                    </Typography>
+                </Tooltip>
+                <List>
+                    {filteredFiles.length === 0 && (
+                        <Typography variant="body2" sx={styles.empty}>
+                            No datasets found
+                        </Typography>
+                    )}
+                    {filteredFiles.map((file, index) => {
+                        const openedFileId = openedByPath.get(file.fullPath);
+                        return (
+                            <ListItem
+                                key={file.fullPath}
+                                sx={styles.item}
+                                secondaryAction={
+                                    <Stack direction="row" spacing={1}>
+                                        {openedFileId && (
+                                            <IconButton
+                                                aria-label="Close dataset"
+                                                onClick={(event) =>
+                                                    handleCloseDataset(
+                                                        event,
+                                                        openedFileId,
+                                                    )
+                                                }
+                                            >
+                                                <CloseIcon
+                                                    fontSize="small"
+                                                    sx={styles.actionIcon}
+                                                />
+                                            </IconButton>
+                                        )}
+                                        <IconButton
+                                            aria-label="Open in new window"
+                                            onClick={(event) =>
+                                                handleOpenInNewWindow(
+                                                    event,
+                                                    file,
+                                                )
+                                            }
+                                        >
+                                            <OpenInNewIcon
+                                                fontSize="small"
+                                                sx={styles.actionIcon}
+                                            />
+                                        </IconButton>
+                                    </Stack>
+                                }
+                            >
+                                <ListItemButton
+                                    onClick={() => handleOpenDataset(file)}
+                                    onMouseEnter={() => setSelectedIndex(index)}
+                                    selected={index === selectedIndex}
                                 >
-                                    <OpenInNewIcon
-                                        fontSize="small"
-                                        sx={styles.actionIcon}
+                                    <ListItemText
+                                        primary={file.filename}
+                                        slotProps={{
+                                            primary: {
+                                                sx: {
+                                                    fontWeight:
+                                                        file.fullPath ===
+                                                        currentPath
+                                                            ? 'bold'
+                                                            : 'normal',
+                                                },
+                                            },
+                                            secondary: { sx: styles.type },
+                                        }}
                                     />
-                                </IconButton>
-                                <IconButton
-                                    onClick={(event) =>
-                                        handleCloseDataset(event, file.fileId)
-                                    }
-                                >
-                                    <CloseIcon
-                                        fontSize="small"
-                                        sx={styles.actionIcon}
-                                    />
-                                </IconButton>
-                            </Stack>
-                        }
-                    >
-                        <ListItemButton
-                            onClick={() => handleOpenDataset(file.fileId)}
-                            onMouseEnter={() => setSelectedIndex(index)}
-                            selected={index === selectedIndex}
-                        >
-                            <ListItemText
-                                primary={file.name}
-                                secondary={file.folderName}
-                                slotProps={{
-                                    secondary: { sx: styles.type },
-                                }}
-                            />
-                        </ListItemButton>
-                    </ListItem>
-                ))}
-            </List>
+                                </ListItemButton>
+                            </ListItem>
+                        );
+                    })}
+                </List>
+            </Stack>
         </Drawer>
     );
 };
