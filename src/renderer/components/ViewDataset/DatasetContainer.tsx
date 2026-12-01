@@ -43,10 +43,14 @@ import ApiService from '@services/ApiService';
 
 const styles = {
     main: {
-        flex: '1 1 auto',
+        flex: '1 1 0%',
+        minHeight: 0,
+        overflow: 'hidden',
     },
     table: {
-        height: '100%',
+        flex: '1 1 0%',
+        minHeight: 0,
+        overflow: 'hidden',
     },
 };
 

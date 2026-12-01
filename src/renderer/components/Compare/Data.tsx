@@ -129,11 +129,14 @@ const Data: React.FC = () => {
     const view = useAppSelector((state) => state.ui.compare.view);
     const paneMode = useAppSelector((state) => state.ui.compare.paneMode);
     const settings = useAppSelector((state) => state.settings);
-    const viewerSettings = {
-        ...settings.viewer,
-        denseHeader: true,
-        disableSorting: true,
-    };
+    const viewerSettings = useMemo(
+        () => ({
+            ...settings.viewer,
+            denseHeader: true,
+            disableSorting: true,
+        }),
+        [settings.viewer],
+    );
 
     const noDataDifferences =
         datasetDiff !== null &&
