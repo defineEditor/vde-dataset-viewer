@@ -4,13 +4,14 @@ import { openDataset, closeDataset } from '@redux/slices/ui';
 import AppContext from '@utils/AppContext';
 import handleOpenDatasetFile from '@utils/handleOpenDataset';
 import getFolderName from '@utils/getFolderName';
-import { FileInfo } from '@interfaces/common';
+import { FileInfo, FolderContents } from '@interfaces/common';
 import {
     TextField,
     List,
     ListItem,
     ListItemButton,
     ListItemText,
+    ListItemIcon,
     IconButton,
     Drawer,
     Stack,
@@ -19,6 +20,8 @@ import {
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 
 const styles = {
     drawer: {
@@ -59,6 +62,10 @@ const styles = {
         py: 1,
         color: 'grey.600',
     },
+    folderIcon: {
+        minWidth: 32,
+        color: 'grey.600',
+    },
     filterInput: {
         py: 1,
     },
@@ -67,6 +74,11 @@ const styles = {
     },
 };
 
+type SidebarItem =
+    | { kind: 'parent'; name: string; fullPath: string }
+    | { kind: 'folder'; name: string; fullPath: string }
+    | { kind: 'file'; name: string; fullPath: string; file: FileInfo };
+
 const DatasetSidebar: React.FC<{
     open: boolean;
     onClose: () => void;
@@ -74,7 +86,9 @@ const DatasetSidebar: React.FC<{
     const dispatch = useAppDispatch();
     const { apiService } = useContext(AppContext);
     const [filterText, setFilterText] = useState('');
-    const [folderFiles, setFolderFiles] = useState<FileInfo[]>([]);
+    const [contents, setContents] = useState<FolderContents | null>(null);
+    // Folder which is currently browsed, empty means the current dataset folder
+    const [browsedPath, setBrowsedPath] = useState('');
     // Used to force re-reading of opened files after a dataset is closed
     const [version, setVersion] = useState(0);
 
@@ -89,7 +103,8 @@ const DatasetSidebar: React.FC<{
     // Sidebar works only for locally opened datasets
     const isLocal = currentFile?.mode === 'local';
     const currentPath = isLocal ? currentFile.path : '';
-    const folderPath = currentPath ? getFolderName(currentPath) : '';
+    const currentFolderPath = currentPath ? getFolderName(currentPath) : '';
+    const folderPath = browsedPath || currentFolderPath;
     const folderLabel = folderPath
         ? folderPath.split(window.electron.isWindows ? '\\' : '/').at(-1) ||
           folderPath
@@ -114,52 +129,97 @@ const DatasetSidebar: React.FC<{
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [apiService, loadedRecords, currentFileId, version]);
 
-    // Load datasets located in the same folder as the current dataset
+    // Start browsing from the current dataset folder
+    useEffect(() => {
+        if (open) {
+            setBrowsedPath('');
+            setFilterText('');
+        }
+    }, [open, currentFolderPath]);
+
+    // Load content of the browsed folder
     useEffect(() => {
         if (!open || !folderPath) {
             return undefined;
         }
         let cancelled = false;
-        const loadFolderFiles = async () => {
-            let files: FileInfo[] = [];
+        const loadFolder = async () => {
+            let result: FolderContents | null = null;
             try {
-                files = await apiService.getFolderFiles(folderPath);
+                result = await apiService.getFolderFiles(folderPath);
             } catch (error) {
-                files = [];
+                result = null;
             }
             if (!cancelled) {
-                setFolderFiles(files);
+                setContents(result);
             }
         };
-        loadFolderFiles();
+        loadFolder();
         return () => {
             cancelled = true;
         };
     }, [apiService, open, folderPath]);
 
-    const filteredFiles = folderFiles.filter((file) =>
-        file.filename.toLowerCase().includes(filterText.toLowerCase()),
-    );
-
-    // When sidebar is open, set the current file as selected
-    useEffect(() => {
-        if (open) {
-            setFilterText('');
+    const items: SidebarItem[] = useMemo(() => {
+        const text = filterText.toLowerCase();
+        const result: SidebarItem[] = [];
+        if (!contents) {
+            return result;
         }
-    }, [open]);
+        // Parent folder entry is hidden when filtering
+        if (contents.parentPath !== null && text === '') {
+            result.push({
+                kind: 'parent',
+                name: '..',
+                fullPath: contents.parentPath,
+            });
+        }
+        contents.folders
+            .filter((folder) => folder.name.toLowerCase().includes(text))
+            .forEach((folder) =>
+                result.push({
+                    kind: 'folder',
+                    name: folder.name,
+                    fullPath: folder.fullPath,
+                }),
+            );
+        contents.files
+            .filter((file) => file.filename.toLowerCase().includes(text))
+            .forEach((file) =>
+                result.push({
+                    kind: 'file',
+                    name: file.filename,
+                    fullPath: file.fullPath,
+                    file,
+                }),
+            );
+        return result;
+    }, [contents, filterText]);
+
+    const hasContent =
+        items.some((item) => item.kind !== 'parent') ||
+        (contents !== null &&
+            contents.folders.length + contents.files.length > 0 &&
+            filterText === '');
 
     useEffect(() => {
-        const currentIndex = filteredFiles.findIndex(
-            (file) => file.fullPath === currentPath,
+        const currentIndex = items.findIndex(
+            (item) => item.kind === 'file' && item.fullPath === currentPath,
         );
         if (filterText === '' && currentIndex >= 0) {
             setSelectedIndex(currentIndex);
         } else {
-            setSelectedIndex(filteredFiles.length > 0 ? 0 : -1);
+            // With a filter skip the parent entry (it is hidden in that case)
+            setSelectedIndex(items.length > 0 ? 0 : -1);
         }
         // Reset only when the list or filter changes
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [filteredFiles.length, filterText, folderFiles, open]);
+    }, [items, open]);
+
+    const handleOpenFolder = (fullPath: string) => {
+        setBrowsedPath(fullPath);
+        setFilterText('');
+    };
 
     const handleOpenDataset = (file: FileInfo) => {
         onClose();
@@ -177,6 +237,14 @@ const DatasetSidebar: React.FC<{
                 dispatch,
                 apiService,
             );
+        }
+    };
+
+    const handleItemClick = (item: SidebarItem) => {
+        if (item.kind === 'file') {
+            handleOpenDataset(item.file);
+        } else {
+            handleOpenFolder(item.fullPath);
         }
     };
 
@@ -218,27 +286,24 @@ const DatasetSidebar: React.FC<{
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (filteredFiles.length === 0) return;
+        if (items.length === 0) return;
 
         switch (e.key) {
             case 'ArrowDown':
                 e.preventDefault();
                 setSelectedIndex((prev) =>
-                    prev < filteredFiles.length - 1 ? prev + 1 : 0,
+                    prev < items.length - 1 ? prev + 1 : 0,
                 );
                 break;
             case 'ArrowUp':
                 e.preventDefault();
                 setSelectedIndex((prev) =>
-                    prev > 0 ? prev - 1 : filteredFiles.length - 1,
+                    prev > 0 ? prev - 1 : items.length - 1,
                 );
                 break;
             case 'Enter':
-                if (
-                    selectedIndex >= 0 &&
-                    selectedIndex < filteredFiles.length
-                ) {
-                    handleOpenDataset(filteredFiles[selectedIndex]);
+                if (selectedIndex >= 0 && selectedIndex < items.length) {
+                    handleItemClick(items[selectedIndex]);
                 }
                 break;
             default:
@@ -276,12 +341,40 @@ const DatasetSidebar: React.FC<{
                     </Typography>
                 </Tooltip>
                 <List>
-                    {filteredFiles.length === 0 && (
+                    {!hasContent && (
                         <Typography variant="body2" sx={styles.empty}>
-                            No datasets found
+                            No datasets or folders found
                         </Typography>
                     )}
-                    {filteredFiles.map((file, index) => {
+                    {items.map((item, index) => {
+                        if (item.kind !== 'file') {
+                            return (
+                                <ListItem key={item.fullPath} sx={styles.item}>
+                                    <ListItemButton
+                                        aria-label={
+                                            item.kind === 'parent'
+                                                ? 'Parent folder'
+                                                : `Folder ${item.name}`
+                                        }
+                                        onClick={() => handleItemClick(item)}
+                                        onMouseEnter={() =>
+                                            setSelectedIndex(index)
+                                        }
+                                        selected={index === selectedIndex}
+                                    >
+                                        <ListItemIcon sx={styles.folderIcon}>
+                                            {item.kind === 'parent' ? (
+                                                <ArrowUpwardIcon fontSize="small" />
+                                            ) : (
+                                                <FolderOutlinedIcon fontSize="small" />
+                                            )}
+                                        </ListItemIcon>
+                                        <ListItemText primary={item.name} />
+                                    </ListItemButton>
+                                </ListItem>
+                            );
+                        }
+                        const { file } = item;
                         const openedFileId = openedByPath.get(file.fullPath);
                         return (
                             <ListItem
@@ -323,7 +416,7 @@ const DatasetSidebar: React.FC<{
                                 }
                             >
                                 <ListItemButton
-                                    onClick={() => handleOpenDataset(file)}
+                                    onClick={() => handleItemClick(item)}
                                     onMouseEnter={() => setSelectedIndex(index)}
                                     selected={index === selectedIndex}
                                 >
@@ -339,7 +432,6 @@ const DatasetSidebar: React.FC<{
                                                             : 'normal',
                                                 },
                                             },
-                                            secondary: { sx: styles.type },
                                         }}
                                     />
                                 </ListItemButton>
