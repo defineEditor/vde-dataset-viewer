@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useCallback } from 'react';
+import React, { useContext, useEffect, useCallback, useRef } from 'react';
 import { Typography, Tooltip, IconButton, Stack, Divider } from '@mui/material';
 import FileOpenOutlinedIcon from '@mui/icons-material/FileOpenOutlined';
 import ShortcutIcon from '@mui/icons-material/Shortcut';
@@ -23,13 +23,16 @@ import {
     toggleSearch,
     setCompareFiles,
     setReloadRequested,
+    setSearchOpen,
 } from '@redux/slices/ui';
 import { resetFilter, addRecent } from '@redux/slices/data';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import { openNewDataset } from '@utils/readData';
 import AppContext from '@utils/AppContext';
 import { modals, paths } from '@/misc/constants';
-import DatasetSearch from '@components/DatasetView/DatasetSearch';
+import DatasetSearch, {
+    DatasetSearchHandle,
+} from '@components/DatasetView/DatasetSearch';
 
 const styles = {
     main: {
@@ -47,6 +50,7 @@ const styles = {
 const Header: React.FC = () => {
     const dispatch = useAppDispatch();
     const { apiService } = useContext(AppContext);
+    const datasetSearchRef = useRef<DatasetSearchHandle>(null);
 
     const pathname = useAppSelector((state) => state.ui.pathname);
     const validatorVersion = useAppSelector(
@@ -131,6 +135,14 @@ const Header: React.FC = () => {
     const handleSearchClick = useCallback(() => {
         dispatch(toggleSearch());
     }, [dispatch]);
+
+    const handleSearchOpen = useCallback(() => {
+        if (isSearchOpen) {
+            datasetSearchRef.current?.focus();
+        } else {
+            dispatch(setSearchOpen(true));
+        }
+    }, [dispatch, isSearchOpen]);
 
     const handleCommandLineClick = useCallback(() => {
         dispatch(openModal({ type: modals.COMMANDLINE, data: {} }));
@@ -224,13 +236,14 @@ const Header: React.FC = () => {
                     case 'o':
                         handleOpenClick();
                         break;
+                    case 'F':
+                        handleSearchOpen();
+                        break;
                     case 'f':
                         if (event.altKey) {
                             handleFilterReset();
-                        } else if (event.shiftKey) {
-                            handleFilterClick();
                         } else {
-                            handleSearchClick();
+                            handleFilterClick();
                         }
                         break;
                     case 'i':
@@ -282,13 +295,13 @@ const Header: React.FC = () => {
         handleIdColumnsClick,
         handleValidateClick,
         handleSortingClick,
-        handleSearchClick,
+        handleSearchOpen,
         isModalOpen,
     ]);
 
     return (
         <Stack sx={styles.main} direction="row" spacing={0}>
-            <DatasetSearch />
+            <DatasetSearch ref={datasetSearchRef} />
             <Stack sx={styles.main} direction="row" spacing={1}>
                 <Typography variant="h6" sx={styles.dataset}>
                     {dsName}

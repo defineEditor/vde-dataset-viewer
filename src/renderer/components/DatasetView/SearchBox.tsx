@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
     Box,
     CircularProgress,
@@ -35,6 +35,7 @@ export interface SearchBoxProps {
     onPrevious: () => void;
     onSearchOtherPages?: () => void;
     onClose: () => void;
+    inputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
 const styles = {
@@ -146,20 +147,26 @@ const SearchBox: React.FC<SearchBoxProps> = ({
     onPrevious,
     onSearchOtherPages = undefined,
     onClose,
+    inputRef = undefined,
 }) => {
-    const inputRef = useRef<HTMLInputElement>(null);
+    const internalInputRef = useRef<HTMLInputElement>(null);
+    const resolvedInputRef = inputRef ?? internalInputRef;
+
+    const focusInput = useCallback(() => {
+        resolvedInputRef.current?.focus();
+        resolvedInputRef.current?.select();
+    }, [resolvedInputRef]);
 
     useEffect(() => {
         if (open) {
             // Focus and select existing query when opened
             const frameId = requestAnimationFrame(() => {
-                inputRef.current?.focus();
-                inputRef.current?.select();
+                focusInput();
             });
             return () => cancelAnimationFrame(frameId);
         }
         return undefined;
-    }, [open]);
+    }, [open, focusInput]);
 
     if (!open) {
         return null;
@@ -245,7 +252,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({
         >
             <SearchIcon sx={styles.searchIcon} />
             <InputBase
-                inputRef={inputRef}
+                inputRef={resolvedInputRef}
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}
                 onKeyDown={handleKeyDown}

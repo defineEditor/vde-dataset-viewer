@@ -1,7 +1,9 @@
-import React, {
+import {
+    forwardRef,
     useCallback,
     useContext,
     useEffect,
+    useImperativeHandle,
     useMemo,
     useRef,
     useState,
@@ -27,9 +29,25 @@ import SearchBox from '@components/DatasetView/SearchBox';
 
 const emptyIdCols: string[] = [];
 
-const DatasetSearch: React.FC = () => {
+export interface DatasetSearchHandle {
+    focus: () => void;
+}
+
+const DatasetSearch = forwardRef<DatasetSearchHandle>((_, ref) => {
     const dispatch = useAppDispatch();
     const { apiService } = useContext(AppContext);
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    useImperativeHandle(
+        ref,
+        () => ({
+            focus: () => {
+                inputRef.current?.focus();
+                inputRef.current?.select();
+            },
+        }),
+        [],
+    );
 
     const currentFileId = useAppSelector((state) => state.ui.currentFileId);
     const searchOpen = useAppSelector((state) => state.ui.viewer.searchOpen);
@@ -515,6 +533,7 @@ const DatasetSearch: React.FC = () => {
 
     return (
         <SearchBox
+            inputRef={inputRef}
             open={searchOpen}
             query={searchQuery}
             options={searchOptions}
@@ -535,6 +554,8 @@ const DatasetSearch: React.FC = () => {
             onClose={handleClose}
         />
     );
-};
+});
+
+DatasetSearch.displayName = 'DatasetSearch';
 
 export default DatasetSearch;
