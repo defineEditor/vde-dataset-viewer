@@ -37,6 +37,7 @@ import { getData } from '@utils/readData';
 import estimateWidth from '@utils/estimateWidth';
 import deepEqual from '@utils/deepEqual';
 import DatasetSidebar from '@components/DatasetView/Sidebar';
+import DatasetSearch from '@components/DatasetView/DatasetSearch';
 import getIssueAnnotations from '@utils/getIssueAnnotations';
 import BottomToolbar from '@components/ViewDataset/BottomToolbar';
 import ApiService from '@services/ApiService';
@@ -51,6 +52,7 @@ const styles = {
         flex: '1 1 0%',
         minHeight: 0,
         overflow: 'hidden',
+        position: 'relative',
     },
 };
 
@@ -590,6 +592,7 @@ const DatasetContainer: React.FC = () => {
         <>
             <Stack sx={styles.main}>
                 <Paper sx={styles.table}>
+                    <DatasetSearch />
                     <DatasetView
                         key={`${currentFileId}:${page}`} // Add key prop to force unmount/remount
                         tableData={table}

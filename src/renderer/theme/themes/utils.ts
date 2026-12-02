@@ -20,3 +20,25 @@ export const compositeOverBackground = (
     const b = Math.round(fg.b * alpha + bg.b * (1 - alpha));
     return `rgb(${r}, ${g}, ${b})`;
 };
+
+export const buildSearchTableColors = (
+    accentHex: string,
+    isDarkMode: boolean,
+    backgroundHex: string,
+) => ({
+    searchMatchCell: compositeOverBackground(
+        accentHex,
+        isDarkMode ? 0.24 : 0.16,
+        backgroundHex,
+    ),
+    activeSearchMatchCell: compositeOverBackground(
+        accentHex,
+        isDarkMode ? 0.46 : 0.34,
+        backgroundHex,
+    ),
+    activeSearchMatchBorder: compositeOverBackground(
+        accentHex,
+        isDarkMode ? 0.85 : 0.68,
+        backgroundHex,
+    ),
+});

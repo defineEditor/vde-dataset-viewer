@@ -46,6 +46,7 @@ export const uiSlice = createSlice({
                             row: null,
                             column: null,
                             cellSelection: false,
+                            highlight: true,
                         },
                         select: {
                             row: null,
@@ -59,6 +60,10 @@ export const uiSlice = createSlice({
                         sorting: [],
                         idCols: [],
                         mask: null,
+                        search: {
+                            matches: [],
+                            activeMatch: null,
+                        },
                     };
                 }
                 // Open dataset view
@@ -81,6 +86,10 @@ export const uiSlice = createSlice({
                 // Close sidebar if it is open
                 if (state.viewer.sidebarOpen) {
                     state.viewer.sidebarOpen = false;
+                }
+                // Close dataset search if it is open
+                if (state.viewer.searchOpen) {
+                    state.viewer.searchOpen = false;
                 }
             }
             // Remove control state for this file
@@ -116,9 +125,11 @@ export const uiSlice = createSlice({
                 row?: number | null;
                 column?: string | null;
                 cellSelection?: boolean;
+                highlight?: boolean;
             }>,
         ) => {
-            const { fileId, row, column, cellSelection } = action.payload;
+            const { fileId, row, column, cellSelection, highlight } =
+                action.payload;
             if (!state.control[fileId]) {
                 return;
             }
@@ -130,6 +141,9 @@ export const uiSlice = createSlice({
             }
             if (cellSelection !== undefined) {
                 state.control[fileId].goTo.cellSelection = cellSelection;
+            }
+            if (highlight !== undefined) {
+                state.control[fileId].goTo.highlight = highlight;
             }
             if (
                 row !== undefined &&
@@ -143,7 +157,32 @@ export const uiSlice = createSlice({
             ) {
                 // Reset the value once both column and cell are selected
                 state.control[fileId].goTo.cellSelection = false;
+                state.control[fileId].goTo.highlight = true;
             }
+        },
+        setSearchResults: (
+            state,
+            action: PayloadAction<{
+                fileId: string;
+                matches: { row: number; column: string }[];
+                activeMatch: { row: number; column: string } | null;
+            }>,
+        ) => {
+            const { fileId, matches, activeMatch } = action.payload;
+            if (!state.control[fileId]) {
+                return;
+            }
+            state.control[fileId].search = { matches, activeMatch };
+        },
+        clearSearchResults: (
+            state,
+            action: PayloadAction<{ fileId: string }>,
+        ) => {
+            const { fileId } = action.payload;
+            if (!state.control[fileId]) {
+                return;
+            }
+            state.control[fileId].search = { matches: [], activeMatch: null };
         },
         setSelect: (
             state,
@@ -283,6 +322,12 @@ export const uiSlice = createSlice({
         },
         toggleSidebar: (state) => {
             state.viewer.sidebarOpen = !state.viewer.sidebarOpen;
+        },
+        setSearchOpen: (state, action: PayloadAction<boolean>) => {
+            state.viewer.searchOpen = action.payload;
+        },
+        toggleSearch: (state) => {
+            state.viewer.searchOpen = !state.viewer.searchOpen;
         },
         setValidationTab: (
             state,
@@ -614,6 +659,8 @@ export const {
     closeAllModals,
     openModal,
     setGoTo,
+    setSearchResults,
+    clearSearchResults,
     setSelect,
     setPage,
     setDatasetInfoTab,
@@ -629,6 +676,8 @@ export const {
     setFilterInputMode,
     toggleAppBarExpanded,
     toggleSidebar,
+    setSearchOpen,
+    toggleSearch,
     updateValidation,
     setValidationReport,
     setValidationTab,

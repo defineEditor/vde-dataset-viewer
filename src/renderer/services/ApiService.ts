@@ -370,6 +370,7 @@ class ApiService {
         filterData?: BasicFilter,
         _requestReason?: RequestReason,
         keepOpenedData: boolean = false,
+        skipStoreUpdate: boolean = false,
     ): Promise<ITableRow[]> => {
         const file = this.openedFiles.find(
             (fileItem) => fileItem.fileId === fileId,
@@ -435,17 +436,19 @@ class ApiService {
             'object',
         ).data;
 
-        // TODO: small datasets can be kept without resettings by default
-        if (!keepOpenedData) {
-            this.openedFilesData = {};
+        if (!skipStoreUpdate) {
+            // TODO: small datasets can be kept without resettings by default
+            if (!keepOpenedData) {
+                this.openedFilesData = {};
+            }
+            this.openedFilesData[fileId] = transformedData;
+
+            store.dispatch(
+                setLoadedRecords({ fileId, records: transformedData.length }),
+            );
         }
-        this.openedFilesData[fileId] = transformedData;
 
-        store.dispatch(
-            setLoadedRecords({ fileId, records: transformedData.length }),
-        );
-
-        return this.openedFilesData[fileId];
+        return transformedData;
     };
 
     private getObservationsLocal = async (

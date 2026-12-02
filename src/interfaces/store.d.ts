@@ -157,6 +157,7 @@ export interface IUiControl {
         row: number | null;
         column: string | null;
         cellSelection: boolean;
+        highlight?: boolean;
     };
     select: {
         row: number | null;
@@ -174,6 +175,10 @@ export interface IUiControl {
     idCols: string[];
     mask: IMask | null;
     showLabels?: boolean;
+    search?: {
+        matches: { row: number; column: string }[];
+        activeMatch: { row: number; column: string } | null;
+    };
 }
 
 export interface IUiViewer {
@@ -182,6 +187,7 @@ export interface IUiViewer {
     filterInputMode: 'manual' | 'interactive';
     sidebarOpen: boolean;
     bottomSection: 'dataset' | 'issues';
+    searchOpen: boolean;
 }
 
 export interface IUiValidation {

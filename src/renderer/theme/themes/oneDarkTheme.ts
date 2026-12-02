@@ -4,7 +4,10 @@ import type {
     ThemeOptions as MuiThemeOptions,
 } from '@mui/material/styles';
 import { ResolvedThemeMode } from '@interfaces/theme';
-import { compositeOverBackground } from '@renderer/theme/themes/utils';
+import {
+    compositeOverBackground,
+    buildSearchTableColors,
+} from '@renderer/theme/themes/utils';
 
 const buildOneDarkGrey = (mode: ResolvedThemeMode): Record<string, string> => {
     if (mode === 'dark') {
@@ -105,6 +108,7 @@ const createoneDarkPalette = (
                 isDarkMode ? 0.7 : 0.5,
                 backgroundDefault,
             ),
+            ...buildSearchTableColors(success, isDarkMode, backgroundDefault),
             pinShadow: alpha('#1e2127', isDarkMode ? 0.68 : 0.18),
             resizeHandle: alpha(edgeColor, isDarkMode ? 0.65 : 0.42),
         },

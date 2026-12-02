@@ -4,7 +4,10 @@ import type {
     ThemeOptions as MuiThemeOptions,
 } from '@mui/material/styles';
 import { ResolvedThemeMode } from '@interfaces/theme';
-import { compositeOverBackground } from '@renderer/theme/themes/utils';
+import {
+    compositeOverBackground,
+    buildSearchTableColors,
+} from '@renderer/theme/themes/utils';
 
 const buildSolarizedGrey = (
     mode: ResolvedThemeMode,
@@ -107,6 +110,7 @@ const createSolarizedPalette = (
                 isDarkMode ? 0.82 : 0.56,
                 backgroundDefault,
             ),
+            ...buildSearchTableColors(success, isDarkMode, backgroundDefault),
             pinShadow: alpha('#001f27', isDarkMode ? 0.72 : 0.24),
             resizeHandle: alpha(edgeColor, isDarkMode ? 0.7 : 0.45),
         },

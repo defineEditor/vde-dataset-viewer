@@ -4,7 +4,10 @@ import type {
     ThemeOptions as MuiThemeOptions,
 } from '@mui/material/styles';
 import { ResolvedThemeMode } from '@interfaces/theme';
-import { compositeOverBackground } from '@renderer/theme/themes/utils';
+import {
+    compositeOverBackground,
+    buildSearchTableColors,
+} from '@renderer/theme/themes/utils';
 
 const buildGitHubGrey = (mode: ResolvedThemeMode): Record<string, string> => {
     if (mode === 'dark') {
@@ -105,6 +108,7 @@ const createGitHubPalette = (
                 isDarkMode ? 0.72 : 0.52,
                 backgroundDefault,
             ),
+            ...buildSearchTableColors(success, isDarkMode, backgroundDefault),
             pinShadow: alpha('#1c2128', isDarkMode ? 0.65 : 0.18),
             resizeHandle: alpha(edgeColor, isDarkMode ? 0.7 : 0.45),
         },

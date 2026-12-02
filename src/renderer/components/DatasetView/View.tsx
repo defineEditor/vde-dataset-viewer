@@ -193,6 +193,14 @@ const styles = {
         border: '1px solid',
         borderColor: 'table.highlightedAnnotatedBorder',
     },
+    searchMatchCell: {
+        backgroundColor: 'table.searchMatchCell',
+    },
+    activeSearchMatchCell: {
+        backgroundColor: 'table.activeSearchMatchCell',
+        border: '1px solid',
+        borderColor: 'table.activeSearchMatchBorder',
+    },
     headerRowNumberCell: {
         justifyContent: 'center',
         fontSize: 'small',
@@ -479,6 +487,8 @@ const DatasetBodyCell: React.FC<{
     settings: TableSettings;
     usePinningStyles?: boolean;
     pinningStyle?: PinningStyle;
+    searchMatches?: Set<string> | null;
+    activeSearchMatch?: string | null;
 }> = ({
     annotatedCells,
     cell,
@@ -493,9 +503,28 @@ const DatasetBodyCell: React.FC<{
     settings,
     usePinningStyles = false,
     pinningStyle = undefined,
+    searchMatches = null,
+    activeSearchMatch = null,
 }) => {
     const isHighlighted =
         highlightedCells[cell.column.id]?.includes(rowIndex) || false;
+    const isRowNumber = cell.column.id === '#';
+    const rawRowNumber = cell.row.original['#'];
+    const rowNumber =
+        typeof rawRowNumber === 'number'
+            ? rawRowNumber
+            : rawRowNumber !== null &&
+                rawRowNumber !== undefined &&
+                !Number.isNaN(Number(rawRowNumber))
+              ? Number(rawRowNumber)
+              : null;
+    const cellKey = rowNumber !== null ? `${rowNumber}#${cell.column.id}` : '';
+    const isSearchMatch =
+        !isRowNumber &&
+        cellKey !== '' &&
+        (searchMatches?.has(cellKey) || false);
+    const isActiveSearchMatch =
+        !isRowNumber && cellKey !== '' && activeSearchMatch === cellKey;
 
     let annotation: {
         text: string | React.ReactElement;
@@ -507,7 +536,6 @@ const DatasetBodyCell: React.FC<{
         );
         annotation = annotatedCells?.get(`${rowIndex}#${columnIndex}`) || null;
     }
-    const isRowNumber = cell.column.id === '#';
     const isAnnotated = !!annotation;
 
     const cellStyle = [
@@ -519,13 +547,17 @@ const DatasetBodyCell: React.FC<{
         usePinningStyles ? pinningStyle || null : null,
         isRowNumber && rowAnnotation
             ? styles.annotatedRowCell
-            : isAnnotated && isHighlighted
-              ? styles.highlightedAnnotatedCell
-              : isAnnotated
-                ? styles.annotatedCell
-                : isHighlighted
-                  ? styles.highlightedCell
-                  : null,
+            : isActiveSearchMatch
+              ? styles.activeSearchMatchCell
+              : isAnnotated && isHighlighted
+                ? styles.highlightedAnnotatedCell
+                : isAnnotated
+                  ? styles.annotatedCell
+                  : isSearchMatch
+                    ? styles.searchMatchCell
+                    : isHighlighted
+                      ? styles.highlightedCell
+                      : null,
         cell.column.columnDef.meta?.style || null,
     ];
 
@@ -552,16 +584,6 @@ const DatasetBodyCell: React.FC<{
         ) : (
             renderedCell
         );
-
-    const rawRowNumber = cell.row.original['#'];
-    const rowNumber =
-        typeof rawRowNumber === 'number'
-            ? rawRowNumber
-            : rawRowNumber !== null &&
-                rawRowNumber !== undefined &&
-                !Number.isNaN(Number(rawRowNumber))
-              ? Number(rawRowNumber)
-              : null;
 
     return (
         <TableCell
@@ -625,6 +647,8 @@ const DatasetViewUI: React.FC<{
         string,
         { text: string | React.ReactElement; color: string }
     > | null;
+    searchMatches?: Set<string> | null;
+    activeSearchMatch?: string | null;
 }> = ({
     table,
     tableContainerRef,
@@ -653,6 +677,8 @@ const DatasetViewUI: React.FC<{
     headerPinningStyles = {},
     bodyPinningStyles = {},
     annotatedCells = null,
+    searchMatches = null,
+    activeSearchMatch = null,
 }) => {
     return (
         <Paper
@@ -821,6 +847,10 @@ const DatasetViewUI: React.FC<{
                                                         cell.column.id
                                                     ]
                                                 }
+                                                searchMatches={searchMatches}
+                                                activeSearchMatch={
+                                                    activeSearchMatch
+                                                }
                                             />
                                         );
                                     })}
@@ -862,6 +892,10 @@ const DatasetViewUI: React.FC<{
                                                 rowAnnotation={null}
                                                 rowIndex={virtualRow.index}
                                                 settings={settings}
+                                                searchMatches={searchMatches}
+                                                activeSearchMatch={
+                                                    activeSearchMatch
+                                                }
                                             />
                                         );
                                     })}

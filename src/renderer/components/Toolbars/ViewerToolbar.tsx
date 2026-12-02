@@ -13,12 +13,14 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
 import DeveloperBoardIcon from '@mui/icons-material/DeveloperBoard';
 import SortIcon from '@mui/icons-material/Sort';
+import SearchIcon from '@mui/icons-material/Search';
 import {
     openDataset,
     openModal,
     setPage,
     openSnackbar,
     toggleSidebar,
+    toggleSearch,
     setCompareFiles,
     setReloadRequested,
 } from '@redux/slices/ui';
@@ -71,6 +73,7 @@ const Header: React.FC = () => {
     const isModalOpen = useAppSelector((state) => state.ui.modals?.length > 0);
 
     const isDebugMode = useAppSelector((state) => state.settings.viewer.debug);
+    const isSearchOpen = useAppSelector((state) => state.ui.viewer.searchOpen);
 
     const openFiles = apiService.getOpenedFiles(currentFileId);
 
@@ -122,6 +125,10 @@ const Header: React.FC = () => {
     }, [apiService, dispatch]);
     const handleGoToClick = useCallback(() => {
         dispatch(openModal({ type: modals.GOTO, data: {} }));
+    }, [dispatch]);
+
+    const handleSearchClick = useCallback(() => {
+        dispatch(toggleSearch());
     }, [dispatch]);
 
     const handleCommandLineClick = useCallback(() => {
@@ -332,6 +339,21 @@ const Header: React.FC = () => {
                 </IconButton>
             </Tooltip>
             <Divider orientation="vertical" flexItem />
+            <Tooltip title="Search in Dataset" enterDelay={1000}>
+                <IconButton
+                    onClick={handleSearchClick}
+                    id="searchDataset"
+                    aria-label="Search in Dataset"
+                    size="small"
+                    disabled={pathname !== paths.VIEWFILE}
+                >
+                    <SearchIcon
+                        sx={{
+                            color: isSearchOpen ? 'primary.main' : 'grey.600',
+                        }}
+                    />
+                </IconButton>
+            </Tooltip>
             <Tooltip title="Go to Line or Column" enterDelay={1000}>
                 <IconButton
                     onClick={handleGoToClick}

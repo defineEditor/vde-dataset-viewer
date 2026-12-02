@@ -91,6 +91,7 @@ export const ui: IUi = {
         filterInputMode: 'manual',
         sidebarOpen: false,
         bottomSection: 'dataset',
+        searchOpen: false,
     },
     modals: [],
     snackbar: {
