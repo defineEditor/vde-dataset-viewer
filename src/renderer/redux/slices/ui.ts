@@ -81,6 +81,16 @@ export const uiSlice = createSlice({
                 // Open the view page
                 state.pathname = paths.VIEWFILE;
             }
+            // Clear search results and close search if previously open
+            if (state.viewer.searchOpen) {
+                state.viewer.searchOpen = false;
+            }
+            if (state.control[fileId]) {
+                state.control[fileId].search = {
+                    matches: [],
+                    activeMatch: null,
+                };
+            }
         },
         closeDataset: (state, action: PayloadAction<{ fileId: string }>) => {
             const { fileId } = action.payload;

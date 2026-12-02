@@ -239,7 +239,14 @@ const SearchBox: React.FC<SearchBoxProps> = ({
             );
         }
 
-        return <Typography sx={styles.errorText}>No results</Typography>;
+        return (
+            <Typography sx={styles.errorText}>
+                No results{' '}
+                {canSearchOtherPages &&
+                    totalPages > 1 &&
+                    `(p.${currentPage + 1})`}
+            </Typography>
+        );
     };
 
     return (
