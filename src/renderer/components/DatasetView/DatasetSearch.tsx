@@ -64,9 +64,13 @@ const DatasetSearch: React.FC = () => {
     const [isScanningPages, setIsScanningPages] = useState(false);
     const [scanningPage, setScanningPage] = useState<number | null>(null);
     const [hasSearchedAllPages, setHasSearchedAllPages] = useState(false);
+    const [totalMatchesCount, setTotalMatchesCount] = useState<number | null>(
+        null,
+    );
 
     const scanIdRef = useRef(0);
     const pendingMatchTargetRef = useRef<'first' | 'last' | null>(null);
+    const pageMatchCountsRef = useRef<Record<number, number> | null>(null);
 
     const cancelActiveScan = useCallback(() => {
         scanIdRef.current += 1;
@@ -81,7 +85,7 @@ const DatasetSearch: React.FC = () => {
         }
         const timerId = setTimeout(() => {
             setDebouncedQuery(searchQuery);
-        }, 150);
+        }, 250);
         return () => clearTimeout(timerId);
     }, [searchOpen, searchQuery]);
 
@@ -89,6 +93,8 @@ const DatasetSearch: React.FC = () => {
         if (!searchOpen) {
             cancelActiveScan();
             setHasSearchedAllPages(false);
+            setTotalMatchesCount(null);
+            pageMatchCountsRef.current = null;
             pendingMatchTargetRef.current = null;
         }
     }, [cancelActiveScan, searchOpen]);
@@ -96,8 +102,20 @@ const DatasetSearch: React.FC = () => {
     useEffect(() => {
         cancelActiveScan();
         setHasSearchedAllPages(false);
+        setTotalMatchesCount(null);
+        pageMatchCountsRef.current = null;
         pendingMatchTargetRef.current = null;
-    }, [cancelActiveScan, currentFileId]);
+    }, [cancelActiveScan, currentFileId, currentFilter, currentMask, idCols]);
+
+    useEffect(() => {
+        if (reloadRequested) {
+            cancelActiveScan();
+            setHasSearchedAllPages(false);
+            setTotalMatchesCount(null);
+            pageMatchCountsRef.current = null;
+            pendingMatchTargetRef.current = null;
+        }
+    }, [cancelActiveScan, reloadRequested]);
 
     const getOpenedMetadataAndRows = useCallback((): {
         metadata: DatasetJsonMetadata | null;
@@ -216,7 +234,6 @@ const DatasetSearch: React.FC = () => {
         setCurrentPageMatches(matches);
 
         if (matches.length > 0) {
-            setHasSearchedAllPages(false);
             const wasCrossPageJump = pendingMatchTargetRef.current !== null;
             const nextIndex =
                 pendingMatchTargetRef.current === 'last'
@@ -249,8 +266,9 @@ const DatasetSearch: React.FC = () => {
         async (
             direction: 'forward' | 'backward',
             targetOnFound: 'first' | 'last',
-            hasCurrentPageMatches: boolean,
+            options: { scanAll?: boolean; navigateOnFound?: boolean } = {},
         ): Promise<'found' | 'not_found' | 'cancelled'> => {
+            const { scanAll = false, navigateOnFound = true } = options;
             if (
                 !apiService ||
                 !currentFileId ||
@@ -272,10 +290,24 @@ const DatasetSearch: React.FC = () => {
             scanIdRef.current = myScanId;
             setIsScanningPages(true);
 
+            const counts: Record<number, number> = {
+                [page]: currentPageMatches.length,
+            };
+            let total = currentPageMatches.length;
+            let foundMatch: SearchMatch | null = null;
+
             const step = direction === 'forward' ? 1 : -1;
             for (let offset = 1; offset < totalPages; offset += 1) {
                 const candidatePage =
                     (page + step * offset + totalPages) % totalPages;
+                if (
+                    !scanAll &&
+                    pageMatchCountsRef.current?.[candidatePage] === 0
+                ) {
+                    // Skip pages already known to have 0 matches
+                    // eslint-disable-next-line no-continue
+                    continue;
+                }
                 setScanningPage(candidatePage);
 
                 try {
@@ -301,28 +333,23 @@ const DatasetSearch: React.FC = () => {
                         searchableColumnIds,
                         matcher,
                     );
-                    if (pageMatches.length > 0) {
-                        const targetMatch =
+                    counts[candidatePage] = pageMatches.length;
+                    total += pageMatches.length;
+
+                    if (pageMatches.length > 0 && foundMatch === null) {
+                        foundMatch =
                             targetOnFound === 'last'
                                 ? pageMatches[pageMatches.length - 1]
                                 : pageMatches[0];
-                        pendingMatchTargetRef.current = targetOnFound;
-                        setIsScanningPages(false);
-                        setScanningPage(null);
-                        dispatch(
-                            setGoTo({
-                                fileId: currentFileId,
-                                row: targetMatch.row,
-                                column: targetMatch.column,
-                                highlight: false,
-                            }),
-                        );
-                        return 'found';
+                        if (!scanAll) {
+                            break;
+                        }
                     }
                 } catch {
                     if (scanIdRef.current !== myScanId) {
                         return 'cancelled';
                     }
+                    counts[candidatePage] = 0;
                 }
             }
 
@@ -332,9 +359,28 @@ const DatasetSearch: React.FC = () => {
 
             setIsScanningPages(false);
             setScanningPage(null);
-            if (!hasCurrentPageMatches) {
+
+            if (scanAll) {
+                pageMatchCountsRef.current = counts;
+                setTotalMatchesCount(total);
                 setHasSearchedAllPages(true);
             }
+
+            if (foundMatch !== null) {
+                if (navigateOnFound) {
+                    pendingMatchTargetRef.current = targetOnFound;
+                    dispatch(
+                        setGoTo({
+                            fileId: currentFileId,
+                            row: foundMatch.row,
+                            column: foundMatch.column,
+                            highlight: false,
+                        }),
+                    );
+                }
+                return 'found';
+            }
+
             return 'not_found';
         },
         [
@@ -346,6 +392,7 @@ const DatasetSearch: React.FC = () => {
             searchOptions,
             searchableColumnIds,
             page,
+            currentPageMatches.length,
             pageSize,
             settings,
             dispatch,
@@ -356,6 +403,8 @@ const DatasetSearch: React.FC = () => {
         (nextQuery: string) => {
             cancelActiveScan();
             setHasSearchedAllPages(false);
+            setTotalMatchesCount(null);
+            pageMatchCountsRef.current = null;
             setSearchQuery(nextQuery);
         },
         [cancelActiveScan],
@@ -365,6 +414,8 @@ const DatasetSearch: React.FC = () => {
         (option: keyof SearchOptions) => {
             cancelActiveScan();
             setHasSearchedAllPages(false);
+            setTotalMatchesCount(null);
+            pageMatchCountsRef.current = null;
             setSearchOptions((prev) => {
                 const nextValue = !prev[option];
                 const next = {
@@ -393,7 +444,6 @@ const DatasetSearch: React.FC = () => {
     const canSearchOtherPages =
         Boolean(debouncedQuery) &&
         searchQuery === debouncedQuery &&
-        currentPageMatches.length === 0 &&
         totalPages > 1 &&
         currentFilter === null &&
         !hasSearchedAllPages &&
@@ -404,8 +454,11 @@ const DatasetSearch: React.FC = () => {
         if (!canSearchOtherPages) {
             return;
         }
-        await scanAcrossPages('forward', 'first', false);
-    }, [canSearchOtherPages, scanAcrossPages]);
+        await scanAcrossPages('forward', 'first', {
+            scanAll: true,
+            navigateOnFound: currentPageMatches.length === 0,
+        });
+    }, [canSearchOtherPages, currentPageMatches.length, scanAcrossPages]);
 
     const handleNext = useCallback(async () => {
         if (currentPageMatches.length === 0) {
@@ -416,7 +469,7 @@ const DatasetSearch: React.FC = () => {
             return;
         }
         if (totalPages > 1 && currentFilter === null) {
-            const result = await scanAcrossPages('forward', 'first', true);
+            const result = await scanAcrossPages('forward', 'first');
             if (result === 'not_found') {
                 navigateToMatch(currentPageMatches, 0);
             }
@@ -441,7 +494,7 @@ const DatasetSearch: React.FC = () => {
             return;
         }
         if (totalPages > 1 && currentFilter === null) {
-            const result = await scanAcrossPages('backward', 'last', true);
+            const result = await scanAcrossPages('backward', 'last');
             if (result === 'not_found') {
                 navigateToMatch(
                     currentPageMatches,
@@ -467,6 +520,7 @@ const DatasetSearch: React.FC = () => {
             options={searchOptions}
             activeMatchIndex={activeMatchIndex}
             matchCount={currentPageMatches.length}
+            totalMatchesCount={totalMatchesCount}
             currentPage={page}
             totalPages={totalPages}
             isScanningPages={isScanningPages}

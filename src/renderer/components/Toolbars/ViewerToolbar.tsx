@@ -29,6 +29,7 @@ import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import { openNewDataset } from '@utils/readData';
 import AppContext from '@utils/AppContext';
 import { modals, paths } from '@/misc/constants';
+import DatasetSearch from '@components/DatasetView/DatasetSearch';
 
 const styles = {
     main: {
@@ -226,8 +227,10 @@ const Header: React.FC = () => {
                     case 'f':
                         if (event.altKey) {
                             handleFilterReset();
-                        } else {
+                        } else if (event.shiftKey) {
                             handleFilterClick();
+                        } else {
+                            handleSearchClick();
                         }
                         break;
                     case 'i':
@@ -279,234 +282,244 @@ const Header: React.FC = () => {
         handleIdColumnsClick,
         handleValidateClick,
         handleSortingClick,
+        handleSearchClick,
         isModalOpen,
     ]);
 
     return (
-        <Stack sx={styles.main} direction="row" spacing={1}>
-            <Typography variant="h6" sx={styles.dataset}>
-                {dsName}
-            </Typography>
-            <Tooltip title="Open New Dataset" enterDelay={1000}>
-                <IconButton
-                    onClick={handleOpenClick}
-                    id="open"
-                    size="small"
-                    disabled={currentFileMode === 'remote'}
-                >
-                    <FileOpenOutlinedIcon
-                        sx={{
-                            color:
-                                currentFileMode === 'remote'
-                                    ? 'grey.500'
-                                    : 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="Folder Navigation" enterDelay={1000}>
-                <IconButton
-                    onClick={handleSwitchClick}
-                    id="filterData"
-                    size="small"
-                    disabled={currentFileMode !== 'local'}
-                >
-                    <SnippetFolderIcon
-                        sx={{
-                            color:
-                                currentFileMode !== 'local'
-                                    ? 'grey.500'
-                                    : 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="Reload" enterDelay={1000}>
-                <IconButton
-                    onClick={handleReloadClick}
-                    id="reload"
-                    size="small"
-                    disabled={currentFileMode === 'remote'}
-                >
-                    <RefreshIcon
-                        sx={{
-                            color:
-                                currentFileMode === 'remote'
-                                    ? 'grey.500'
-                                    : 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Divider orientation="vertical" flexItem />
-            <Tooltip title="Search in Dataset" enterDelay={1000}>
-                <IconButton
-                    onClick={handleSearchClick}
-                    id="searchDataset"
-                    aria-label="Search in Dataset"
-                    size="small"
-                    disabled={pathname !== paths.VIEWFILE}
-                >
-                    <SearchIcon
-                        sx={{
-                            color: isSearchOpen ? 'primary.main' : 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="Go to Line or Column" enterDelay={1000}>
-                <IconButton
-                    onClick={handleGoToClick}
-                    id="goto"
-                    size="small"
-                    disabled={pathname !== paths.VIEWFILE}
-                >
-                    <ShortcutIcon
-                        sx={{
-                            color: 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="Filter Records" enterDelay={1000}>
-                <IconButton
-                    onClick={handleFilterClick}
-                    id="filterData"
-                    size="small"
-                    disabled={pathname !== paths.VIEWFILE}
-                >
-                    <FilterIcon
-                        sx={{
-                            color: isFilterEnabled
-                                ? 'primary.main'
-                                : 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="ID Columns" enterDelay={1000}>
-                <IconButton
-                    onClick={handleIdColumnsClick}
-                    id="idColumns"
-                    size="small"
-                    disabled={pathname !== paths.VIEWFILE}
-                >
-                    <PushPinOutlinedIcon
-                        sx={{
-                            color: isIdColumnsEnabled
-                                ? 'primary.main'
-                                : 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="Column Visibility" enterDelay={1000}>
-                <IconButton
-                    onClick={handleMaskClick}
-                    id="maskColumns"
-                    size="small"
-                    disabled={pathname !== paths.VIEWFILE}
-                >
-                    <VisibilityIcon
-                        sx={{
-                            color: isMaskEnabled ? 'primary.main' : 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="Sort" enterDelay={1000}>
-                <IconButton
-                    onClick={handleSortingClick}
-                    id="sort"
-                    size="small"
-                    disabled={pathname !== paths.VIEWFILE}
-                >
-                    <SortIcon
-                        sx={{
-                            color: isSortingEnabled
-                                ? 'primary.main'
-                                : 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Divider orientation="vertical" flexItem />
-            <Tooltip title="Compare" enterDelay={1000}>
-                <IconButton
-                    onClick={handleCompareClick}
-                    id="compare"
-                    size="small"
-                >
-                    <CompareArrowsIcon
-                        sx={{
-                            color: 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="Data Validation" enterDelay={1000}>
-                <IconButton
-                    onClick={handleValidateClick}
-                    id="validateData"
-                    size="small"
-                    disabled={pathname !== paths.VIEWFILE || !validatorVersion}
-                >
-                    <FactCheckIcon
-                        sx={{
-                            color: validatorVersion
-                                ? showIssues
-                                    ? 'primary.main'
-                                    : 'grey.600'
-                                : 'grey.500',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="Dataset Information" enterDelay={1000}>
-                <IconButton
-                    onClick={handleDataSetInfoClick}
-                    id="datasetInfo"
-                    size="small"
-                    disabled={pathname !== paths.VIEWFILE}
-                >
-                    <InfoIcon
-                        sx={{
-                            color: 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            <Divider orientation="vertical" flexItem />
-            <Tooltip title="Command Line" enterDelay={1000}>
-                <IconButton
-                    onClick={handleCommandLineClick}
-                    id="commandLine"
-                    size="small"
-                    disabled={pathname !== paths.VIEWFILE}
-                >
-                    <TerminalIcon
-                        sx={{
-                            color: 'grey.600',
-                        }}
-                    />
-                </IconButton>
-            </Tooltip>
-            {isDebugMode && (
-                <Tooltip title="Developer" enterDelay={1000}>
+        <Stack sx={styles.main} direction="row" spacing={0}>
+            <DatasetSearch />
+            <Stack sx={styles.main} direction="row" spacing={1}>
+                <Typography variant="h6" sx={styles.dataset}>
+                    {dsName}
+                </Typography>
+                <Tooltip title="Open New Dataset" enterDelay={1000}>
                     <IconButton
-                        onClick={handleDeveloperClick}
-                        id="developer"
+                        onClick={handleOpenClick}
+                        id="open"
+                        size="small"
+                        disabled={currentFileMode === 'remote'}
+                    >
+                        <FileOpenOutlinedIcon
+                            sx={{
+                                color:
+                                    currentFileMode === 'remote'
+                                        ? 'grey.500'
+                                        : 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip title="Folder Navigation" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleSwitchClick}
+                        id="filterData"
+                        size="small"
+                        disabled={currentFileMode !== 'local'}
+                    >
+                        <SnippetFolderIcon
+                            sx={{
+                                color:
+                                    currentFileMode !== 'local'
+                                        ? 'grey.500'
+                                        : 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip title="Reload" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleReloadClick}
+                        id="reload"
+                        size="small"
+                        disabled={currentFileMode === 'remote'}
+                    >
+                        <RefreshIcon
+                            sx={{
+                                color:
+                                    currentFileMode === 'remote'
+                                        ? 'grey.500'
+                                        : 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                <Divider orientation="vertical" flexItem />
+                <Tooltip title="Go to Line or Column" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleGoToClick}
+                        id="goto"
                         size="small"
                         disabled={pathname !== paths.VIEWFILE}
                     >
-                        <DeveloperBoardIcon
+                        <ShortcutIcon
                             sx={{
                                 color: 'grey.600',
                             }}
                         />
                     </IconButton>
                 </Tooltip>
-            )}
+                <Tooltip title="Filter Records" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleFilterClick}
+                        id="filterData"
+                        size="small"
+                        disabled={pathname !== paths.VIEWFILE}
+                    >
+                        <FilterIcon
+                            sx={{
+                                color: isFilterEnabled
+                                    ? 'primary.main'
+                                    : 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip title="Search in Dataset" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleSearchClick}
+                        id="searchDataset"
+                        aria-label="Search in Dataset"
+                        size="small"
+                        disabled={pathname !== paths.VIEWFILE}
+                    >
+                        <SearchIcon
+                            sx={{
+                                color: isSearchOpen
+                                    ? 'primary.main'
+                                    : 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip title="ID Columns" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleIdColumnsClick}
+                        id="idColumns"
+                        size="small"
+                        disabled={pathname !== paths.VIEWFILE}
+                    >
+                        <PushPinOutlinedIcon
+                            sx={{
+                                color: isIdColumnsEnabled
+                                    ? 'primary.main'
+                                    : 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip title="Column Visibility" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleMaskClick}
+                        id="maskColumns"
+                        size="small"
+                        disabled={pathname !== paths.VIEWFILE}
+                    >
+                        <VisibilityIcon
+                            sx={{
+                                color: isMaskEnabled
+                                    ? 'primary.main'
+                                    : 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip title="Sort" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleSortingClick}
+                        id="sort"
+                        size="small"
+                        disabled={pathname !== paths.VIEWFILE}
+                    >
+                        <SortIcon
+                            sx={{
+                                color: isSortingEnabled
+                                    ? 'primary.main'
+                                    : 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                <Divider orientation="vertical" flexItem />
+                <Tooltip title="Compare" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleCompareClick}
+                        id="compare"
+                        size="small"
+                    >
+                        <CompareArrowsIcon
+                            sx={{
+                                color: 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip title="Data Validation" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleValidateClick}
+                        id="validateData"
+                        size="small"
+                        disabled={
+                            pathname !== paths.VIEWFILE || !validatorVersion
+                        }
+                    >
+                        <FactCheckIcon
+                            sx={{
+                                color: validatorVersion
+                                    ? showIssues
+                                        ? 'primary.main'
+                                        : 'grey.600'
+                                    : 'grey.500',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip title="Dataset Information" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleDataSetInfoClick}
+                        id="datasetInfo"
+                        size="small"
+                        disabled={pathname !== paths.VIEWFILE}
+                    >
+                        <InfoIcon
+                            sx={{
+                                color: 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                <Divider orientation="vertical" flexItem />
+                <Tooltip title="Command Line" enterDelay={1000}>
+                    <IconButton
+                        onClick={handleCommandLineClick}
+                        id="commandLine"
+                        size="small"
+                        disabled={pathname !== paths.VIEWFILE}
+                    >
+                        <TerminalIcon
+                            sx={{
+                                color: 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </Tooltip>
+                {isDebugMode && (
+                    <Tooltip title="Developer" enterDelay={1000}>
+                        <IconButton
+                            onClick={handleDeveloperClick}
+                            id="developer"
+                            size="small"
+                            disabled={pathname !== paths.VIEWFILE}
+                        >
+                            <DeveloperBoardIcon
+                                sx={{
+                                    color: 'grey.600',
+                                }}
+                            />
+                        </IconButton>
+                    </Tooltip>
+                )}
+            </Stack>
         </Stack>
     );
 };

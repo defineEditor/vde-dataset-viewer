@@ -22,6 +22,7 @@ export interface SearchBoxProps {
     options: SearchOptions;
     activeMatchIndex: number;
     matchCount: number;
+    totalMatchesCount?: number | null;
     currentPage: number;
     totalPages: number;
     isScanningPages: boolean;
@@ -40,7 +41,7 @@ const styles = {
     container: {
         position: 'absolute',
         top: 8,
-        right: 16,
+        right: { xs: 16, sm: 16, md: 32, lg: 64, xl: 96 },
         zIndex: 10,
         display: 'flex',
         alignItems: 'center',
@@ -132,6 +133,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({
     options,
     activeMatchIndex,
     matchCount,
+    totalMatchesCount = null,
     currentPage,
     totalPages,
     isScanningPages,
@@ -217,7 +219,12 @@ const SearchBox: React.FC<SearchBoxProps> = ({
         }
 
         if (matchCount > 0) {
-            const pageSuffix = totalPages > 1 ? ` (p.${currentPage + 1})` : '';
+            const totalSuffix =
+                totalMatchesCount !== null
+                    ? `, ${totalMatchesCount} total`
+                    : '';
+            const pageSuffix =
+                totalPages > 1 ? ` (p.${currentPage + 1}${totalSuffix})` : '';
             return (
                 <Typography sx={styles.statusText}>
                     {`${activeMatchIndex + 1} of ${matchCount}${pageSuffix}`}
@@ -300,7 +307,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({
                 {renderStatus()}
             </Box>
             {canSearchOtherPages && onSearchOtherPages && (
-                <Tooltip title="Search in other pages" enterDelay={600}>
+                <Tooltip title="Search all pages" enterDelay={600}>
                     <IconButton
                         size="small"
                         aria-label="Search in other pages"

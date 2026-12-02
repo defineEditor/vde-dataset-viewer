@@ -37,6 +37,27 @@ export const uiSlice = createSlice({
             const { fileId } = action.payload;
             // If the current dataset is the opened one, do nothing
             if (state.currentFileId !== fileId) {
+                if (state.currentFileId && state.control[state.currentFileId]) {
+                    state.control[state.currentFileId].search = {
+                        matches: [],
+                        activeMatch: null,
+                    };
+                }
+                if (state.viewer.searchOpen) {
+                    state.viewer.searchOpen = false;
+                }
+                if (
+                    state.currentFileId &&
+                    state.control[state.currentFileId]
+                ) {
+                    state.control[state.currentFileId].search = {
+                        matches: [],
+                        activeMatch: null,
+                    };
+                }
+                if (state.viewer.searchOpen) {
+                    state.viewer.searchOpen = false;
+                }
                 // Set the opened dataset as the current dataset
                 state.currentFileId = fileId;
                 // Initialize control for this file if it doesn't exist
