@@ -33,6 +33,7 @@ import {
 } from '@interfaces/common';
 import store from '@redux/store';
 import transformData from '@services/transformData';
+import { dehydrateState } from '@redux/stateUtils';
 import Filter from 'js-array-filter';
 import { setLoadedRecords } from '@redux/slices/data';
 import {
@@ -1048,6 +1049,10 @@ class ApiService {
         position?: 'top' | 'bottom' | 'left' | 'right',
         props?: NewWindowProps,
     ): Promise<void> => {
+        // Save settings to local store, so that new window uses the same settings
+        const state = dehydrateState(store.getState());
+        await this.saveLocalStore({ reduxStore: state });
+        // Open dataset in new window
         await window.electron.openInNewWindow(filePath, position, props);
     };
 
