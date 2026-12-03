@@ -1,7 +1,7 @@
 import { UpdateCheckResult } from 'electron-updater';
 import { DatasetMetadata, ItemDataArray } from '@interfaces/datasetJson';
 import { BasicFilter } from 'js-array-filter';
-import { mainTaskTypes } from '@/misc/constants';
+import { mainTaskTypes, inputFileExtension } from '@/misc/constants';
 
 export interface SettingsConverter {
     threads: number;
@@ -32,16 +32,7 @@ export interface ICheckUpdateResult {
 
 export type OutputFormat = 'DJ1.1' | 'DNJ1.1' | 'DJC1.1' | 'CSV';
 export type OutputFileExtension = 'json' | 'ndjson' | 'dsjc' | 'csv';
-export type InputFileExtension =
-    | 'xpt'
-    | 'sas7bdat'
-    | 'sav'
-    | 'dta'
-    | 'zsav'
-    | 'por'
-    | 'json'
-    | 'ndjson'
-    | 'dsjc';
+export type InputFileExtension = (typeof inputFileExtension)[number];
 
 export interface DefineFileInfo {
     fileId: string;
@@ -62,6 +53,18 @@ export interface FileInfo {
     size: number;
     lastModified: number;
     datasetJsonVersion?: string;
+}
+
+export interface FolderEntry {
+    name: string;
+    fullPath: string;
+}
+
+export interface FolderContents {
+    folderPath: string;
+    parentPath: string | null;
+    folders: FolderEntry[];
+    files: FileInfo[];
 }
 
 export interface ConvertedFileInfo extends FileInfo {

@@ -332,6 +332,7 @@ app.whenReady()
             fileManager.openDirectoryDialog,
         );
         ipcMain.handle('main:getFilesInfo', fileManager.getFilesInfo);
+        ipcMain.handle('main:getFolderFiles', fileManager.getFolderFiles);
         ipcMain.handle('main:openDefineXml', defineXmlManager.openDefineXml);
         ipcMain.handle(
             'main:getDefineXmlContent',

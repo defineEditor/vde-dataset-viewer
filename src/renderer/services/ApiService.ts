@@ -24,6 +24,7 @@ import {
     ValidationReportCompare,
     NewWindowProps,
     FileInfo,
+    FolderContents,
     DefineFileInfo,
     DefineXmlContent,
     FileWatcherEvent,
@@ -1085,6 +1086,13 @@ class ApiService {
 
     public getFilesInfo = async (filePaths: string[]): Promise<FileInfo[]> => {
         const result = await window.electron.getFilesInfo(filePaths);
+        return result;
+    };
+
+    public getFolderFiles = async (
+        folderPath: string,
+    ): Promise<FolderContents> => {
+        const result = await window.electron.getFolderFiles(folderPath);
         return result;
     };
 

@@ -12,10 +12,7 @@ import {
 } from '@interfaces/common';
 import store from '@redux/store';
 import { mainTaskTypes } from '@/misc/constants';
-import {
-    addValidationReport,
-    setValidatorData,
-} from '@redux/slices/data';
+import { addValidationReport, setValidatorData } from '@redux/slices/data';
 import { updateValidation, openSnackbar } from '@redux/slices/ui';
 
 // Minimal interface for ApiService context

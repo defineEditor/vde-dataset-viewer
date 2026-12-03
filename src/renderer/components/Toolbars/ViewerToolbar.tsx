@@ -5,7 +5,7 @@ import ShortcutIcon from '@mui/icons-material/Shortcut';
 import TerminalIcon from '@mui/icons-material/Terminal';
 import InfoIcon from '@mui/icons-material/Info';
 import FilterIcon from '@mui/icons-material/FilterAlt';
-import NextPlanOutlinedIcon from '@mui/icons-material/NextPlan';
+import SnippetFolderIcon from '@mui/icons-material/SnippetFolder';
 import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
@@ -181,12 +181,14 @@ const Header: React.FC = () => {
     }, [dispatch, apiService, currentFileId]);
 
     const handleToggleSidebar = useCallback(() => {
+        // Sidebar shows datasets from the local folder, so it is local only
+        if (currentFileMode !== 'local') {
+            return;
+        }
         dispatch(toggleSidebar());
-    }, [dispatch]);
+    }, [dispatch, currentFileMode]);
 
-    const handleSwitchClick = useCallback(() => {
-        dispatch(toggleSidebar());
-    }, [dispatch]);
+    const handleSwitchClick = handleToggleSidebar;
 
     const handleValidateClick = useCallback(() => {
         dispatch(openModal({ type: modals.VALIDATOR, data: {} }));
@@ -295,15 +297,19 @@ const Header: React.FC = () => {
                     />
                 </IconButton>
             </Tooltip>
-            <Tooltip title="Switch Dataset" enterDelay={1000}>
+            <Tooltip title="Folder Navigation" enterDelay={1000}>
                 <IconButton
                     onClick={handleSwitchClick}
                     id="filterData"
                     size="small"
+                    disabled={currentFileMode !== 'local'}
                 >
-                    <NextPlanOutlinedIcon
+                    <SnippetFolderIcon
                         sx={{
-                            color: 'grey.600',
+                            color:
+                                currentFileMode !== 'local'
+                                    ? 'grey.500'
+                                    : 'grey.600',
                         }}
                     />
                 </IconButton>
