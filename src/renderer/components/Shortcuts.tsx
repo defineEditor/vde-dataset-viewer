@@ -62,6 +62,7 @@ const shortcuts = {
         'Ctrl + G': 'Go to line or column',
         'Ctrl + F': 'Filter data',
         'Ctrl + Alt + F': 'Reset filter',
+        'Ctrl + Shift + F': 'Search data',
         'Ctrl + P': 'Pin columns',
         'Ctrl + E': 'Column visibility',
         'Ctrl + T': 'Sort columns',

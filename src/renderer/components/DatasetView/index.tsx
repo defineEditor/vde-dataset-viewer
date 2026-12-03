@@ -51,7 +51,12 @@ import View from '@components/DatasetView/View';
 import useTableHeight from '@components/DatasetView/useTableHeight';
 
 const emptySelect = { row: null, column: null };
-const emptyGoTo = { row: null, column: null, cellSelection: false };
+const emptyGoTo = {
+    row: null,
+    column: null,
+    cellSelection: false,
+    highlight: true,
+};
 const emptyArray: unknown[] = [];
 
 const datasetFeatures = tableFeatures({
@@ -935,6 +940,15 @@ const DatasetView: React.FC<DatasetViewProps> = ({
 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
+            const target = event.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
             if (event.ctrlKey && event.altKey && event.key === 'c') {
                 // Ctrl + Alt + C to copy selected cells to clipboard
                 handleCopyToClipboard(!settings.copyWithHeaders);
@@ -1000,17 +1014,26 @@ const DatasetView: React.FC<DatasetViewProps> = ({
             isLoading === false &&
             tableHeight > 0
         ) {
-            const row = (goTo.row - 1) % settings.pageSize;
+            const sortedIndex =
+                sorting.length > 0
+                    ? rows.findIndex((item) => item.original['#'] === goTo.row)
+                    : -1;
+            const row =
+                sortedIndex !== -1
+                    ? sortedIndex
+                    : (goTo.row - 1) % settings.pageSize;
+            hasRestoredScrollRef.current = true;
             rowVirtualizer.scrollToIndex(row, { align: 'center' });
             onSetGoTo({ row: null });
-            // Highlight the row number
-            if (!goTo.cellSelection) {
-                handleCellClick(row, '#');
-            } else if (goTo.column !== null && goTo.cellSelection) {
-                // Highlight the cell
-                const columnId = getColumnIdByName(goTo.column);
-                if (columnId !== null) {
-                    handleCellClick(row, columnId);
+            if (goTo.highlight !== false) {
+                // Highlight the row number or cell
+                if (!goTo.cellSelection) {
+                    handleCellClick(row, '#');
+                } else if (goTo.column !== null && goTo.cellSelection) {
+                    const columnId = getColumnIdByName(goTo.column);
+                    if (columnId !== null) {
+                        handleCellClick(row, columnId);
+                    }
                 }
             }
         }
@@ -1018,6 +1041,9 @@ const DatasetView: React.FC<DatasetViewProps> = ({
         goTo.row,
         goTo.column,
         goTo.cellSelection,
+        goTo.highlight,
+        sorting.length,
+        rows,
         rowVirtualizer,
         dispatch,
         tableData.header,
@@ -1038,6 +1064,7 @@ const DatasetView: React.FC<DatasetViewProps> = ({
                 (column) => column.id === columnId,
             );
 
+            hasRestoredScrollRef.current = true;
             if (centerColumnIndex !== -1) {
                 columnVirtualizer.scrollToIndex(centerColumnIndex, {
                     align: 'center',
@@ -1045,7 +1072,11 @@ const DatasetView: React.FC<DatasetViewProps> = ({
             }
             onSetGoTo({ column: null });
             // Highlight the column
-            if (!goTo.cellSelection && columnId !== null) {
+            if (
+                goTo.highlight !== false &&
+                !goTo.cellSelection &&
+                columnId !== null
+            ) {
                 handleColumnSelect(columnId);
             }
         }
@@ -1054,6 +1085,7 @@ const DatasetView: React.FC<DatasetViewProps> = ({
         goTo.column,
         goTo.row,
         goTo.cellSelection,
+        goTo.highlight,
         tableData.header,
         tableData.fileId,
         columnVirtualizer,
@@ -1105,6 +1137,28 @@ const DatasetView: React.FC<DatasetViewProps> = ({
         tableHeight,
         onSetSelect,
     ]);
+
+    const reduxSearchMatches = useAppSelector(
+        (state) => state.ui.control[tableData.fileId]?.search?.matches,
+    );
+    const reduxActiveSearchMatch = useAppSelector(
+        (state) => state.ui.control[tableData.fileId]?.search?.activeMatch,
+    );
+
+    const searchMatchSet = useMemo(() => {
+        if (!reduxSearchMatches || reduxSearchMatches.length === 0) {
+            return null;
+        }
+        const set = new Set<string>();
+        reduxSearchMatches.forEach((match) => {
+            set.add(`${match.row}#${match.column}`);
+        });
+        return set;
+    }, [reduxSearchMatches]);
+
+    const activeSearchMatchKey = reduxActiveSearchMatch
+        ? `${reduxActiveSearchMatch.row}#${reduxActiveSearchMatch.column}`
+        : null;
 
     const updatedSettings = useMemo(
         () => ({
@@ -1175,6 +1229,8 @@ const DatasetView: React.FC<DatasetViewProps> = ({
             filteredColumns={filteredColumns}
             headerPinningStyles={headerPinningStyles}
             bodyPinningStyles={bodyPinningStyles}
+            searchMatches={searchMatchSet}
+            activeSearchMatch={activeSearchMatchKey}
         />
     );
 

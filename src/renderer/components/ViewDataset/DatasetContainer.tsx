@@ -51,6 +51,7 @@ const styles = {
         flex: '1 1 0%',
         minHeight: 0,
         overflow: 'hidden',
+        position: 'relative',
     },
 };
 

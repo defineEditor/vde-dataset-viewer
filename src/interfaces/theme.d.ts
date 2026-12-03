@@ -52,6 +52,9 @@ export interface ThemeTablePalette {
     annotatedBorder: string;
     highlightedAnnotatedCell: string;
     highlightedAnnotatedBorder: string;
+    searchMatchCell: string;
+    activeSearchMatchCell: string;
+    activeSearchMatchBorder: string;
     pinShadow: string;
     resizeHandle: string;
 }
