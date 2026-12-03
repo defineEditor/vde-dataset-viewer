@@ -29,15 +29,16 @@ export const sasTimeToComponents = (
     sasTime: number,
 ): { hours: string; minutes: string; seconds: string } => {
     const totalSeconds = Math.round(sasTime);
-    const hours = Math.floor(totalSeconds / 3600)
+    const isNegative = totalSeconds < 0;
+    const absSeconds = Math.abs(totalSeconds);
+    const hoursStr = Math.floor(absSeconds / 3600)
         .toString()
         .padStart(2, '0');
-    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const hours = isNegative ? `-${hoursStr}` : hoursStr;
+    const minutes = Math.floor((absSeconds % 3600) / 60)
         .toString()
         .padStart(2, '0');
-    const seconds = Math.floor(totalSeconds % 60)
-        .toString()
-        .padStart(2, '0');
+    const seconds = (absSeconds % 60).toString().padStart(2, '0');
     return { hours, minutes, seconds };
 };
 
