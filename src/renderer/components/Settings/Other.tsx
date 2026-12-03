@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import { ISettings } from '@interfaces/common';
 import { styles } from '@components/Settings/styles';
+import { LoadingAnimationSelect } from '@components/Settings/LoadingAnimationSelect';
 
 interface OtherProps {
     settings: ISettings;
@@ -146,23 +147,10 @@ export const Other: React.FC<OtherProps> = ({ settings, onSettingChange }) => (
             />
         </Stack>
         <Typography variant="h6">Animations</Typography>
-        <TextField
-            label="Loading Animation"
-            helperText="A loading animation to be displayed when data is being loaded"
-            name="other.loadingAnimation"
+        <LoadingAnimationSelect
             value={settings.other.loadingAnimation}
-            select
-            onChange={(event) =>
-                onSettingChange(event as React.ChangeEvent<HTMLInputElement>)
-            }
-            sx={styles.inputField}
-        >
-            <MenuItem value="santa">Santa</MenuItem>
-            <MenuItem value="cat">Cat</MenuItem>
-            <MenuItem value="dog">Dog</MenuItem>
-            <MenuItem value="normal">Normal</MenuItem>
-            <MenuItem value="random">Random</MenuItem>
-        </TextField>
+            onChange={onSettingChange}
+        />
         <Stack spacing={0}>
             <FormControlLabel
                 control={
