@@ -1,14 +1,8 @@
 import { Theme, ThemeOptions } from '@mui/material/styles';
+import { themePalettes } from '@/misc/constants';
 
 export type ThemeModePreference = 'system' | 'light' | 'dark';
-export type ThemePalette =
-    | 'normal'
-    | 'solarized'
-    | 'github'
-    | 'oneDark'
-    | 'dracula'
-    | 'matcha'
-    | 'catppuccin';
+export type ThemePalette = keyof typeof themePalettes;
 
 export type ResolvedThemeMode = Exclude<ThemeModePreference, 'system'>;
 
