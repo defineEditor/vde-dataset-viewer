@@ -184,7 +184,7 @@ export const scrollRangeIntoView = (range: Range | undefined): void => {
             : range.startContainer.parentElement;
     if (el && typeof el.scrollIntoView === 'function') {
         el.scrollIntoView({
-            behavior: 'smooth',
+            behavior: 'instant',
             block: 'center',
             inline: 'nearest',
         });
