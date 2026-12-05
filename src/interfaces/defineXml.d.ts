@@ -39,3 +39,9 @@ export type DefineStylesheetSection =
     | 'methods'
     | 'comments'
     | 'analysis';
+
+export interface SaveDefineHtmlResult {
+    savedPath?: string;
+    canceled?: boolean;
+    error?: string;
+}

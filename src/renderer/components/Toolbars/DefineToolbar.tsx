@@ -10,6 +10,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import FileOpenOutlinedIcon from '@mui/icons-material/FileOpenOutlined';
 import HistoryIcon from '@mui/icons-material/History';
+import HtmlIcon from '@mui/icons-material/Html';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import {
     openSnackbar,
@@ -42,6 +43,7 @@ const DefineToolbar: React.FC = () => {
     );
 
     const [searchOpen, setSearchOpen] = useState(false);
+    const [isSavingHtml, setIsSavingHtml] = useState(false);
     const defineSearchRef = useRef<DefineSearchHandle>(null);
 
     const handleHistoryToggle = useCallback(() => {
@@ -93,6 +95,62 @@ const DefineToolbar: React.FC = () => {
     const handleClose = () => {
         dispatch(resetDefineUi());
     };
+
+    const handleSaveAsHtml = useCallback(async () => {
+        if (!currentFileId || isSavingHtml) {
+            return;
+        }
+
+        const currentFile = apiService
+            .getOpenedDefineFiles()
+            .find((file) => file.fileId === currentFileId);
+
+        if (!currentFile?.fullPath) {
+            dispatch(
+                openSnackbar({
+                    type: 'error',
+                    message: 'Could not determine Define-XML file path',
+                }),
+            );
+            return;
+        }
+
+        setIsSavingHtml(true);
+        try {
+            const result = await apiService.saveDefineXmlAsHtml(
+                currentFile.fullPath,
+            );
+            if (result.canceled) {
+                return;
+            }
+            if (result.error) {
+                dispatch(
+                    openSnackbar({
+                        type: 'error',
+                        message: result.error,
+                    }),
+                );
+                return;
+            }
+            if (result.savedPath) {
+                dispatch(
+                    openSnackbar({
+                        type: 'success',
+                        message: `Saved HTML to ${result.savedPath}`,
+                    }),
+                );
+            }
+        } catch (error) {
+            dispatch(
+                openSnackbar({
+                    type: 'error',
+                    message: `Failed to save HTML: ${error instanceof Error ? error.message : String(error)}`,
+                }),
+            );
+        } finally {
+            setIsSavingHtml(false);
+        }
+    }, [apiService, currentFileId, dispatch, isSavingHtml]);
 
     // Close search when switching or closing Define-XML
     useEffect(() => {
@@ -170,6 +228,22 @@ const DefineToolbar: React.FC = () => {
                                 color: searchOpen ? 'primary.main' : 'grey.600',
                             }}
                         />
+                    </IconButton>
+                </span>
+            </Tooltip>
+            <Tooltip
+                title="Save as HTML using Lex Jansen's stylesheet"
+                enterDelay={1000}
+            >
+                <span>
+                    <IconButton
+                        onClick={handleSaveAsHtml}
+                        id="saveDefineHtml"
+                        aria-label="Save as HTML"
+                        size="small"
+                        disabled={!currentFileId || isSavingHtml}
+                    >
+                        <HtmlIcon sx={{ color: 'grey.600' }} />
                     </IconButton>
                 </span>
             </Tooltip>

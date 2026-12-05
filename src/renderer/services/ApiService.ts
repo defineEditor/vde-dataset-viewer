@@ -27,6 +27,7 @@ import {
     FolderContents,
     DefineFileInfo,
     DefineXmlContent,
+    SaveDefineHtmlResult,
     FileWatcherEvent,
     RequestReason,
     ItemDescription,
@@ -1163,6 +1164,12 @@ class ApiService {
             );
         }
         return result;
+    };
+
+    public saveDefineXmlAsHtml = async (
+        filePath: string,
+    ): Promise<SaveDefineHtmlResult> => {
+        return window.electron.saveDefineXmlAsHtml(filePath);
     };
 
     public openFileInDefaultApp = async (filePath: string): Promise<string> => {
