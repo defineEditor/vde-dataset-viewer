@@ -1,7 +1,6 @@
 import initialState, { data, ui, api } from '@redux/initialState';
-import { IStore, IUi, IApi, IData } from '@interfaces/common';
+import { IStore, IUi, IApi, IData, ILocalStore } from '@interfaces/common';
 import store from '@redux/store';
-import ApiService from '@services/ApiService';
 
 // In case new state slices are added, the previous state will be merged with the new version to add all required attributes
 const mergeDefaults = (
@@ -88,7 +87,11 @@ export const dehydrateState = (state: IStore): IStore => {
     return { ...state, ui: newUi, data: newData, api: newApi };
 };
 
-export const saveStore = async (apiService: ApiService) => {
+interface LocalStoreSaver {
+    saveLocalStore: (localStore: ILocalStore) => Promise<void>;
+}
+
+export const saveStore = async (apiService: LocalStoreSaver) => {
     const state = dehydrateState(store.getState());
     if (state) {
         await apiService.saveLocalStore({

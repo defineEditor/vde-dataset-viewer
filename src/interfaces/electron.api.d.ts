@@ -18,6 +18,7 @@ import {
     NewWindowProps,
     DefineFileInfo,
     DefineXmlContent,
+    SaveDefineHtmlResult,
     IUiSnackbar,
     ItemDescription,
 } from '@interfaces/common';
@@ -127,6 +128,7 @@ export interface ElectronApi {
         fileId: string,
     ) => Promise<DefineXmlContent | { error: string }>;
     closeDefineXml: (fileId: string) => Promise<boolean>;
+    saveDefineXmlAsHtml: (filePath: string) => Promise<SaveDefineHtmlResult>;
     isWindows: boolean;
     isDevelopment: boolean;
     getDeveloperInfo: () => Promise<{ [key: string]: string | number }>;

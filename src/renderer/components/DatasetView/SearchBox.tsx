@@ -29,6 +29,7 @@ export interface SearchBoxProps {
     isScanningPages?: boolean;
     scanningPage?: number | null;
     canSearchOtherPages?: boolean;
+    compactMode?: boolean;
     regexError?: string | null;
     placeholder?: string;
     ariaLabel?: string;
@@ -50,9 +51,9 @@ const ALL_SEARCH_OPTIONS: Array<keyof SearchOptions> = [
 ];
 
 const styles = {
-    container: {
+    container: (compactMode: boolean) => ({
         position: 'absolute',
-        top: 8,
+        top: compactMode ? 8 : 16,
         right: { xs: 16, sm: 16, md: 32, lg: 64, xl: 96 },
         zIndex: 10,
         display: 'flex',
@@ -66,7 +67,7 @@ const styles = {
         backgroundColor: 'background.paper',
         boxShadow: 4,
         maxWidth: 'calc(100% - 32px)',
-    },
+    }),
     searchIcon: {
         fontSize: 18,
         color: 'text.secondary',
@@ -152,6 +153,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({
     isScanningPages = false,
     scanningPage = null,
     canSearchOtherPages = false,
+    compactMode = false,
     regexError = null,
     placeholder = 'Find in dataset...',
     ariaLabel = 'Search in dataset',
@@ -267,7 +269,7 @@ const SearchBox: React.FC<SearchBoxProps> = ({
     return (
         <Paper
             elevation={4}
-            sx={styles.container}
+            sx={styles.container(compactMode)}
             data-testid={testId}
             role="search"
             aria-label={ariaLabel}

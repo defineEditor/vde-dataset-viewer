@@ -7,11 +7,7 @@ import DialogActions from '@mui/material/DialogActions';
 import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 import { useAppDispatch } from '@redux/hooks';
-import {
-    closeModal,
-    setPathname,
-    openSnackbar,
-} from '@redux/slices/ui';
+import { closeModal, setPathname, openSnackbar } from '@redux/slices/ui';
 import { IUiModalMessage } from '@interfaces/store';
 import { paths } from '@/misc/constants';
 

@@ -55,6 +55,9 @@ const DatasetSearch = forwardRef<DatasetSearchHandle>((_, ref) => {
         (state) => state.ui.control[currentFileId]?.currentPage ?? 0,
     );
     const pageSize = useAppSelector((state) => state.settings.viewer.pageSize);
+    const compactMode = useAppSelector(
+        (state) => state.settings.other.compactMode,
+    );
     const settings = useAppSelector((state) => state.settings);
     const currentFilter = useAppSelector(
         (state) => state.data.filterData.currentFilter[currentFileId] || null,
@@ -545,6 +548,7 @@ const DatasetSearch = forwardRef<DatasetSearchHandle>((_, ref) => {
             isScanningPages={isScanningPages}
             scanningPage={scanningPage}
             canSearchOtherPages={canSearchOtherPages}
+            compactMode={compactMode}
             regexError={regexError}
             onQueryChange={handleQueryChange}
             onToggleOption={handleToggleOption}
