@@ -90,6 +90,7 @@ export const ui: IUi = {
         validatorTab: 'validation',
         filterInputMode: 'manual',
         sidebarOpen: false,
+        defineSidebarOpen: false,
         bottomSection: 'dataset',
         searchOpen: false,
     },
@@ -194,6 +195,7 @@ export const data: IData = {
     loadedRecords: {},
     recentFolders: [],
     recentFiles: [],
+    recentDefineFiles: [],
     filterData: {
         currentFilter: {},
         recentFilters: [],

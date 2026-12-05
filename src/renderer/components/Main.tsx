@@ -14,6 +14,7 @@ import {
     openSnackbar,
     setReloadRequested,
 } from '@redux/slices/ui';
+import { addRecentDefine } from '@redux/slices/data';
 import Converter from '@components/Converter';
 import Validator from '@components/Validator';
 import Compare from '@components/Compare';
@@ -257,6 +258,15 @@ const Main: React.FC = () => {
                         return;
                     }
 
+                    if (fileInfo.fullPath) {
+                        dispatch(
+                            addRecentDefine({
+                                filename: fileInfo.filename,
+                                fullPath: fileInfo.fullPath,
+                                folder: fileInfo.folder || '',
+                            }),
+                        );
+                    }
                     dispatch(setDefineFileId(fileInfo.fileId));
                     dispatch(
                         setPathname({

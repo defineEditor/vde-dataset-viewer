@@ -342,6 +342,12 @@ export const uiSlice = createSlice({
         toggleSidebar: (state) => {
             state.viewer.sidebarOpen = !state.viewer.sidebarOpen;
         },
+        toggleDefineSidebar: (state) => {
+            state.viewer.defineSidebarOpen = !state.viewer.defineSidebarOpen;
+        },
+        setDefineSidebarOpen: (state, action: PayloadAction<boolean>) => {
+            state.viewer.defineSidebarOpen = action.payload;
+        },
         setSearchOpen: (state, action: PayloadAction<boolean>) => {
             state.viewer.searchOpen = action.payload;
         },
@@ -695,6 +701,8 @@ export const {
     setFilterInputMode,
     toggleAppBarExpanded,
     toggleSidebar,
+    toggleDefineSidebar,
+    setDefineSidebarOpen,
     setSearchOpen,
     toggleSearch,
     updateValidation,
