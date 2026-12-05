@@ -560,3 +560,14 @@
   display: block;
   cursor: pointer;
 }
+
+/* Search Highlights (CSS Custom Highlight API) */
+::highlight(define-search-match) {
+  background-color: #fff176;
+  color: #000000;
+}
+
+::highlight(define-search-active) {
+  background-color: #ff9800;
+  color: #000000;
+}

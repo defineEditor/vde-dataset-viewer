@@ -5,25 +5,16 @@ import React, {
     useState,
     useRef,
 } from 'react';
-import {
-    Tooltip,
-    IconButton,
-    Stack,
-    TextField,
-    InputAdornment,
-} from '@mui/material';
+import { Tooltip, IconButton, Stack } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import FileOpenOutlinedIcon from '@mui/icons-material/FileOpenOutlined';
-import { useAppDispatch } from '@redux/hooks';
-import {
-    openSnackbar,
-    setDefineFileId,
-    resetDefineUi,
-} from '@redux/slices/ui';
+import { useAppDispatch, useAppSelector } from '@redux/hooks';
+import { openSnackbar, setDefineFileId, resetDefineUi } from '@redux/slices/ui';
 import AppContext from '@utils/AppContext';
+import DefineSearch, {
+    DefineSearchHandle,
+} from '@components/DefineXmlStylesheet/DefineSearch';
 
 const styles = {
     main: {
@@ -31,45 +22,33 @@ const styles = {
         paddingLeft: 2,
         justifyContent: 'flex-start',
     },
-    searchInput: {},
 };
 
 const DefineToolbar: React.FC = () => {
     const dispatch = useAppDispatch();
     const { apiService } = useContext(AppContext);
-
-    // Search
-    const [searchTerm, setSearchTerm] = useState('');
-    const searchInputRef = useRef<HTMLInputElement>(null);
-
-    const handleSearchNext = useCallback(() => {
-        if (searchTerm) {
-            apiService.searchInPageNext(searchTerm);
-        }
-    }, [apiService, searchTerm]);
-
-    const handleSearchPrevious = useCallback(() => {
-        if (searchTerm) {
-            apiService.searchInPagePrevious(searchTerm);
-        }
-    }, [apiService, searchTerm]);
-
-    const isSearchBlank = searchTerm === '';
-    const handleSearchKeyDown = useCallback(
-        (event: React.KeyboardEvent) => {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                if (isSearchBlank) {
-                    apiService.clearSearchResults();
-                } else if (event.shiftKey) {
-                    handleSearchPrevious();
-                } else {
-                    handleSearchNext();
-                }
-            }
-        },
-        [handleSearchNext, handleSearchPrevious, isSearchBlank, apiService],
+    const currentFileId = useAppSelector(
+        (state) => state.ui.define.currentFileId,
     );
+
+    const [searchOpen, setSearchOpen] = useState(false);
+    const defineSearchRef = useRef<DefineSearchHandle>(null);
+
+    const handleSearchToggle = useCallback(() => {
+        setSearchOpen((prev) => !prev);
+    }, []);
+
+    const handleSearchClose = useCallback(() => {
+        setSearchOpen(false);
+    }, []);
+
+    const handleSearchOpen = useCallback(() => {
+        if (searchOpen) {
+            defineSearchRef.current?.focus();
+        } else {
+            setSearchOpen(true);
+        }
+    }, [searchOpen]);
 
     const handleOpenClick = useCallback(async () => {
         const fileInfo = await apiService.openDefineXml();
@@ -92,14 +71,23 @@ const DefineToolbar: React.FC = () => {
         dispatch(resetDefineUi());
     };
 
+    // Close search when switching or closing Define-XML
+    useEffect(() => {
+        setSearchOpen(false);
+    }, [currentFileId]);
+
+    // Open or focus search on Ctrl+F / Cmd+F
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
-            // Focus search input when Ctrl+F is pressed and Columns tab is active
-            if (event.ctrlKey && event.key === 'f') {
-                event.preventDefault();
-                if (searchInputRef.current) {
-                    searchInputRef.current.focus();
+            if (
+                (event.ctrlKey || event.metaKey) &&
+                event.key.toLowerCase() === 'f'
+            ) {
+                if (!currentFileId) {
+                    return;
                 }
+                event.preventDefault();
+                handleSearchOpen();
             }
         };
 
@@ -107,10 +95,15 @@ const DefineToolbar: React.FC = () => {
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
         };
-    }, []);
+    }, [currentFileId, handleSearchOpen]);
 
     return (
         <Stack sx={styles.main} direction="row" spacing={1}>
+            <DefineSearch
+                ref={defineSearchRef}
+                open={searchOpen}
+                onClose={handleSearchClose}
+            />
             <Tooltip title="Open Define-XML" enterDelay={1000}>
                 <IconButton
                     onClick={handleOpenClick}
@@ -124,49 +117,23 @@ const DefineToolbar: React.FC = () => {
                     />
                 </IconButton>
             </Tooltip>
-            <TextField
-                placeholder="Ctrl + F to search"
-                size="small"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                variant="outlined"
-                inputRef={searchInputRef}
-                slotProps={{
-                    input: {
-                        startAdornment: (
-                            <InputAdornment position="start">
-                                <SearchIcon />
-                            </InputAdornment>
-                        ),
-                        endAdornment: searchTerm ? (
-                            <InputAdornment position="end">
-                                <Tooltip title="Previous (Shift+Enter)">
-                                    <IconButton
-                                        size="small"
-                                        onClick={handleSearchPrevious}
-                                        edge="end"
-                                        sx={{ padding: 0.25 }}
-                                    >
-                                        <KeyboardArrowUpIcon fontSize="small" />
-                                    </IconButton>
-                                </Tooltip>
-                                <Tooltip title="Next (Enter)">
-                                    <IconButton
-                                        size="small"
-                                        onClick={handleSearchNext}
-                                        edge="end"
-                                        sx={{ padding: 0.25 }}
-                                    >
-                                        <KeyboardArrowDownIcon fontSize="small" />
-                                    </IconButton>
-                                </Tooltip>
-                            </InputAdornment>
-                        ) : null,
-                        sx: styles.searchInput,
-                    },
-                }}
-            />
+            <Tooltip title="Search in Define-XML" enterDelay={1000}>
+                <span>
+                    <IconButton
+                        onClick={handleSearchToggle}
+                        id="searchDefine"
+                        aria-label="Search in Define-XML"
+                        size="small"
+                        disabled={!currentFileId}
+                    >
+                        <SearchIcon
+                            sx={{
+                                color: searchOpen ? 'primary.main' : 'grey.600',
+                            }}
+                        />
+                    </IconButton>
+                </span>
+            </Tooltip>
             <Tooltip title="Close define" enterDelay={1000}>
                 <IconButton onClick={handleClose} size="small">
                     <CloseIcon sx={{ color: 'grey.600' }} />

@@ -20,15 +20,19 @@ export interface SearchBoxProps {
     open: boolean;
     query: string;
     options: SearchOptions;
+    enabledOptions?: Array<keyof SearchOptions>;
     activeMatchIndex: number;
     matchCount: number;
     totalMatchesCount?: number | null;
-    currentPage: number;
-    totalPages: number;
-    isScanningPages: boolean;
-    scanningPage: number | null;
+    currentPage?: number;
+    totalPages?: number;
+    isScanningPages?: boolean;
+    scanningPage?: number | null;
     canSearchOtherPages?: boolean;
-    regexError: string | null;
+    regexError?: string | null;
+    placeholder?: string;
+    ariaLabel?: string;
+    testId?: string;
     onQueryChange: (query: string) => void;
     onToggleOption: (option: keyof SearchOptions) => void;
     onNext: () => void;
@@ -37,6 +41,13 @@ export interface SearchBoxProps {
     onClose: () => void;
     inputRef?: React.RefObject<HTMLInputElement | null>;
 }
+
+const ALL_SEARCH_OPTIONS: Array<keyof SearchOptions> = [
+    'caseSensitive',
+    'wholeWord',
+    'wholeCell',
+    'useRegex',
+];
 
 const styles = {
     container: {
@@ -132,15 +143,19 @@ const SearchBox: React.FC<SearchBoxProps> = ({
     open,
     query,
     options,
+    enabledOptions = ALL_SEARCH_OPTIONS,
     activeMatchIndex,
     matchCount,
     totalMatchesCount = null,
-    currentPage,
-    totalPages,
-    isScanningPages,
-    scanningPage,
+    currentPage = 0,
+    totalPages = 1,
+    isScanningPages = false,
+    scanningPage = null,
     canSearchOtherPages = false,
-    regexError,
+    regexError = null,
+    placeholder = 'Find in dataset...',
+    ariaLabel = 'Search in dataset',
+    testId = 'dataset-search-box',
     onQueryChange,
     onToggleOption,
     onNext,
@@ -253,9 +268,9 @@ const SearchBox: React.FC<SearchBoxProps> = ({
         <Paper
             elevation={4}
             sx={styles.container}
-            data-testid="dataset-search-box"
+            data-testid={testId}
             role="search"
-            aria-label="Search in dataset"
+            aria-label={ariaLabel}
         >
             <SearchIcon sx={styles.searchIcon} />
             <InputBase
@@ -263,60 +278,68 @@ const SearchBox: React.FC<SearchBoxProps> = ({
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Find in dataset..."
+                placeholder={placeholder}
                 sx={styles.input}
                 inputProps={{
                     'aria-label': 'Search query',
                 }}
             />
-            <Tooltip title="Match Case" enterDelay={600}>
-                <IconButton
-                    size="small"
-                    aria-label="Match Case"
-                    aria-pressed={options.caseSensitive}
-                    onClick={() => onToggleOption('caseSensitive')}
-                    sx={styles.optionButton(options.caseSensitive)}
-                >
-                    Aa
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="Match Whole Word" enterDelay={600}>
-                <IconButton
-                    size="small"
-                    aria-label="Match Whole Word"
-                    aria-pressed={options.wholeWord}
-                    onClick={() => onToggleOption('wholeWord')}
-                    sx={styles.optionButton(options.wholeWord)}
-                >
-                    <Box component="span" sx={styles.wholeWordLabel}>
-                        ab
-                    </Box>
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="Match Whole Cell" enterDelay={600}>
-                <IconButton
-                    size="small"
-                    aria-label="Match Whole Cell"
-                    aria-pressed={options.wholeCell}
-                    onClick={() => onToggleOption('wholeCell')}
-                    sx={styles.optionButton(options.wholeCell)}
-                >
-                    <Box component="span" sx={styles.wholeCellLabel}>
-                        ab
-                    </Box>
-                </IconButton>
-            </Tooltip>
-            <Tooltip title="Use Regular Expression" enterDelay={600}>
-                <IconButton
-                    size="small"
-                    aria-label="Use Regular Expression"
-                    aria-pressed={options.useRegex}
-                    onClick={() => onToggleOption('useRegex')}
-                    sx={styles.optionButton(options.useRegex)}
-                >
-                    .*
-                </IconButton>
-            </Tooltip>
+            {enabledOptions.includes('caseSensitive') && (
+                <Tooltip title="Match Case" enterDelay={600}>
+                    <IconButton
+                        size="small"
+                        aria-label="Match Case"
+                        aria-pressed={options.caseSensitive}
+                        onClick={() => onToggleOption('caseSensitive')}
+                        sx={styles.optionButton(options.caseSensitive)}
+                    >
+                        Aa
+                    </IconButton>
+                </Tooltip>
+            )}
+            {enabledOptions.includes('wholeWord') && (
+                <Tooltip title="Match Whole Word" enterDelay={600}>
+                    <IconButton
+                        size="small"
+                        aria-label="Match Whole Word"
+                        aria-pressed={options.wholeWord}
+                        onClick={() => onToggleOption('wholeWord')}
+                        sx={styles.optionButton(options.wholeWord)}
+                    >
+                        <Box component="span" sx={styles.wholeWordLabel}>
+                            ab
+                        </Box>
+                    </IconButton>
+                </Tooltip>
+            )}
+            {enabledOptions.includes('wholeCell') && (
+                <Tooltip title="Match Whole Cell" enterDelay={600}>
+                    <IconButton
+                        size="small"
+                        aria-label="Match Whole Cell"
+                        aria-pressed={options.wholeCell}
+                        onClick={() => onToggleOption('wholeCell')}
+                        sx={styles.optionButton(options.wholeCell)}
+                    >
+                        <Box component="span" sx={styles.wholeCellLabel}>
+                            ab
+                        </Box>
+                    </IconButton>
+                </Tooltip>
+            )}
+            {enabledOptions.includes('useRegex') && (
+                <Tooltip title="Use Regular Expression" enterDelay={600}>
+                    <IconButton
+                        size="small"
+                        aria-label="Use Regular Expression"
+                        aria-pressed={options.useRegex}
+                        onClick={() => onToggleOption('useRegex')}
+                        sx={styles.optionButton(options.useRegex)}
+                    >
+                        .*
+                    </IconButton>
+                </Tooltip>
+            )}
             <Box sx={styles.statusBox} aria-live="polite">
                 {renderStatus()}
             </Box>
