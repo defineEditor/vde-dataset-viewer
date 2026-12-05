@@ -1,4 +1,5 @@
 /* eslint global-require: off, no-console: off, promise/always-return: off */
+import fs from 'fs';
 import path from 'path';
 import {
     app,
@@ -360,14 +361,20 @@ app.whenReady()
         ipcMain.handle('main:getVersion', (_event: IpcMainInvokeEvent) => {
             return app.getVersion();
         });
-        ipcMain.handle('main:openInDefaultApplication', (_event, filePath) => {
+        ipcMain.handle('main:openInDefaultApplication', (event, filePath) => {
+            const actualFilePath = filePath.replace(/(.*)(#.*$)/, '$1');
+            if (!fs.existsSync(actualFilePath)) {
+                if (event.sender) {
+                    event.sender.send('renderer:snackbarMessage', {
+                        type: 'error',
+                        message: `File does not exist: ${actualFilePath}`,
+                    });
+                }
+                return '';
+            }
+
             // If it is PDF file, open in a new window within the app
-            if (
-                filePath
-                    .replace(/(.*)(#.*$)/, '$1')
-                    .toLowerCase()
-                    .endsWith('.pdf')
-            ) {
+            if (actualFilePath.toLowerCase().endsWith('.pdf')) {
                 const newWindow: BrowserWindow | null = new BrowserWindow({
                     show: false,
                     autoHideMenuBar: true,

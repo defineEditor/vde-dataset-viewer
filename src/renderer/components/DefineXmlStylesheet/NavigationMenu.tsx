@@ -22,6 +22,9 @@ interface NavigationMenuProps {
     settings: SettingsDefine;
     activeSection: Section;
     onNavigate: (section: Section) => void;
+    onOpenFile: (
+        event: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
+    ) => void;
 }
 
 // Unicode characters for bullets (matching XSLT)
@@ -35,6 +38,7 @@ const NavigationMenu: React.FC<NavigationMenuProps> = ({
     settings,
     activeSection: _activeSection,
     onNavigate,
+    onOpenFile,
 }) => {
     const [openSections, setOpenSections] = useState<Record<string, boolean>>({
         arm: false,
@@ -150,8 +154,7 @@ const NavigationMenu: React.FC<NavigationMenuProps> = ({
                 <a
                     className="external tocItem"
                     href={leaf.xlink_href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    onClick={onOpenFile}
                 >
                     {title}
                 </a>
