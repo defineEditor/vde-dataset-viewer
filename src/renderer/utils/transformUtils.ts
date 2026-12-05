@@ -29,15 +29,16 @@ export const sasTimeToComponents = (
     sasTime: number,
 ): { hours: string; minutes: string; seconds: string } => {
     const totalSeconds = Math.round(sasTime);
-    const hours = Math.floor(totalSeconds / 3600)
+    const isNegative = totalSeconds < 0;
+    const absSeconds = Math.abs(totalSeconds);
+    const hoursStr = Math.floor(absSeconds / 3600)
         .toString()
         .padStart(2, '0');
-    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const hours = isNegative ? `-${hoursStr}` : hoursStr;
+    const minutes = Math.floor((absSeconds % 3600) / 60)
         .toString()
         .padStart(2, '0');
-    const seconds = Math.floor(totalSeconds % 60)
-        .toString()
-        .padStart(2, '0');
+    const seconds = (absSeconds % 60).toString().padStart(2, '0');
     return { hours, minutes, seconds };
 };
 
@@ -59,8 +60,9 @@ export const componentsToSasTime = (
 // Convert SAS datetime (seconds since 1960-01-01) to JavaScript Date
 export const sasDatetimeToJsDate = (sasDatetime: number): Date => {
     // Convert SAS datetime (seconds since 1960-01-01) to milliseconds since Unix epoch
-    const unixMilliseconds =
-        (sasDatetime - DAYS_BETWEEN_EPOCHS * SECONDS_PER_DAY) * 1000;
+    const unixMilliseconds = Math.round(
+        (sasDatetime - DAYS_BETWEEN_EPOCHS * SECONDS_PER_DAY) * 1000,
+    );
     return new Date(unixMilliseconds);
 };
 
@@ -95,7 +97,9 @@ export const formatDateToDDMONYYYY = (
         const hours = date.getUTCHours().toString().padStart(2, '0');
         const minutes = date.getUTCMinutes().toString().padStart(2, '0');
         const seconds = date.getUTCSeconds().toString().padStart(2, '0');
-        return `${day}${month}${year} ${hours}:${minutes}:${seconds}`;
+        const ms = date.getUTCMilliseconds();
+        const msPart = ms !== 0 ? `.${ms.toString().padStart(3, '0')}` : '';
+        return `${day}${month}${year} ${hours}:${minutes}:${seconds}${msPart}`;
     }
     return `${day}${month}${year}`;
 };
@@ -132,7 +136,7 @@ export const formatDDMONYYYYtoDate = (dateStr: string): Date => {
 
     const month = monthMap[monthStr];
 
-    const date = new Date(year, month, day);
+    const date = new Date(Date.UTC(year, month, day));
 
     // Handle time if present
     if (hasTime && timePart) {
@@ -140,6 +144,7 @@ export const formatDDMONYYYYtoDate = (dateStr: string): Date => {
         date.setUTCHours(tempDate.getUTCHours());
         date.setUTCMinutes(tempDate.getUTCMinutes());
         date.setUTCSeconds(tempDate.getUTCSeconds());
+        date.setUTCMilliseconds(tempDate.getUTCMilliseconds());
     }
 
     return date;
@@ -157,10 +162,17 @@ function handleTransformation(
         }
         let updatedValue: string | number | boolean | null = value;
         if (numericDatetimeType) {
+            if (typeof value === 'number') {
+                return value;
+            }
             let date: Date | null = null;
             if (dateFormat === 'ISO8601' || numericDatetimeType === 'time') {
                 if (numericDatetimeType === 'datetime') {
-                    date = new Date(new Date(`${value}Z`).getTime());
+                    const normalized = String(value).trim().replace(' ', 'T');
+                    const isoString = normalized.endsWith('Z')
+                        ? normalized
+                        : `${normalized}Z`;
+                    date = new Date(isoString);
                 } else if (numericDatetimeType === 'date') {
                     date = new Date(value as string);
                 } else if (numericDatetimeType === 'time') {
@@ -170,7 +182,7 @@ function handleTransformation(
                 date = formatDDMONYYYYtoDate(value as string);
             }
 
-            if (date === null) {
+            if (date === null || Number.isNaN(date.getTime())) {
                 updatedValue = null;
             } else if (numericDatetimeType === 'datetime') {
                 updatedValue = jsDateToSasDatetime(date);
@@ -209,13 +221,15 @@ function handleTransformation(
             } else if (numericDatetimeType === 'datetime') {
                 // Convert numeric SAS datetime to character format
                 const datetimeValue = sasDatetimeToJsDate(Number(updatedValue));
-                updatedValue =
-                    dateFormat === 'DDMONYEAR'
-                        ? formatDateToDDMONYYYY(datetimeValue, true)
-                        : datetimeValue
-                              .toISOString()
-                              .replace('T', ' ')
-                              .split('.')[0];
+                if (dateFormat === 'DDMONYEAR') {
+                    updatedValue = formatDateToDDMONYYYY(datetimeValue, true);
+                } else {
+                    const ms = datetimeValue.getUTCMilliseconds();
+                    updatedValue = datetimeValue
+                        .toISOString()
+                        .slice(0, ms !== 0 ? -1 : -5)
+                        .replace('T', ' ');
+                }
             }
         }
         return updatedValue;

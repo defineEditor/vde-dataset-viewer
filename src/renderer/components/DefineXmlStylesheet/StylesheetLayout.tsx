@@ -166,6 +166,7 @@ const StylesheetLayout: React.FC<StylesheetLayoutProps> = ({
                     settings={settings}
                     activeSection={activeSection}
                     onNavigate={handleNavigate}
+                    onOpenFile={onOpenFile}
                 />
             </div>
 

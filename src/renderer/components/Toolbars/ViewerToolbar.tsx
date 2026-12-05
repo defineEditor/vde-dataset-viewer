@@ -5,7 +5,7 @@ import ShortcutIcon from '@mui/icons-material/Shortcut';
 import TerminalIcon from '@mui/icons-material/Terminal';
 import InfoIcon from '@mui/icons-material/Info';
 import FilterIcon from '@mui/icons-material/FilterAlt';
-import SnippetFolderIcon from '@mui/icons-material/SnippetFolder';
+import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
@@ -330,7 +330,7 @@ const Header: React.FC = () => {
                         size="small"
                         disabled={currentFileMode !== 'local'}
                     >
-                        <SnippetFolderIcon
+                        <AccountTreeIcon
                             sx={{
                                 color:
                                     currentFileMode !== 'local'

@@ -276,7 +276,7 @@ const CommandAutocompleteInput: React.FC<CommandAutocompleteInputProps> = ({
                 let updatedValue = '';
                 if (
                     commandAutocomplete.tokenType === 'operator' &&
-                    ['missing', 'notMissing'].includes(nextValue)
+                    ['missing', 'notmissing'].includes(nextValue.toLowerCase())
                 ) {
                     updatedValue = buildMissingOperatorValue({
                         mode,

@@ -10,6 +10,7 @@ import {
 import { ISettings } from '@interfaces/common';
 import { styles } from '@components/Settings/styles';
 import { LoadingAnimationSelect } from '@components/Settings/LoadingAnimationSelect';
+import { themePalettes } from '@/misc/constants';
 
 interface OtherProps {
     settings: ISettings;
@@ -49,13 +50,11 @@ export const Other: React.FC<OtherProps> = ({ settings, onSettingChange }) => (
             }
             sx={styles.inputField}
         >
-            <MenuItem value="normal">Default</MenuItem>
-            <MenuItem value="solarized">Solarized</MenuItem>
-            <MenuItem value="github">GitHub</MenuItem>
-            <MenuItem value="oneDark">One Dark</MenuItem>
-            <MenuItem value="dracula">Dracula</MenuItem>
-            <MenuItem value="matcha">Matcha</MenuItem>
-            <MenuItem value="catppuccin">Catppuccin</MenuItem>
+            {Object.entries(themePalettes).map(([value, label]) => (
+                <MenuItem key={value} value={value}>
+                    {label}
+                </MenuItem>
+            ))}
         </TextField>
         <Stack spacing={0}>
             <FormControlLabel
