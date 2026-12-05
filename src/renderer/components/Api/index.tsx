@@ -1,10 +1,6 @@
 import { useCallback, useContext } from 'react';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
-import {
-    openModal,
-    openSnackbar,
-    openDataset,
-} from '@redux/slices/ui';
+import { openModal, openSnackbar, openDataset } from '@redux/slices/ui';
 import Layout from '@components/Api/Layout';
 import {
     removeApi,

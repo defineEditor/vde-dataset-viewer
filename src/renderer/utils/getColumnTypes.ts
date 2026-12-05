@@ -1,8 +1,4 @@
-import {
-    DatasetJsonMetadata,
-    ISettings,
-    ColumnType,
-} from '@interfaces/common';
+import { DatasetJsonMetadata, ISettings, ColumnType } from '@interfaces/common';
 import { getHeader } from '@utils/readData';
 
 const getColumnTypes = (

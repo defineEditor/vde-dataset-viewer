@@ -1,10 +1,6 @@
 import { useContext, useState, useEffect, useCallback } from 'react';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
-import {
-    closeDataset,
-    openDataset,
-    openSnackbar,
-} from '@redux/slices/ui';
+import { closeDataset, openDataset, openSnackbar } from '@redux/slices/ui';
 import { addRecent } from '@redux/slices/data';
 import { openNewDataset } from '@utils/readData';
 import Layout from '@components/SelectDataset/Layout';

@@ -4,10 +4,7 @@ import FilterIcon from '@mui/icons-material/FilterAlt';
 import DownloadIcon from '@mui/icons-material/Download';
 import FilterOffIcon from '@mui/icons-material/FilterAltOff';
 import { openModal, openSnackbar } from '@redux/slices/ui';
-import {
-    resetReportFilter,
-    setReportLastSaveFolder,
-} from '@redux/slices/data';
+import { resetReportFilter, setReportLastSaveFolder } from '@redux/slices/data';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import AppContext from '@utils/AppContext';
 import { modals } from '@/misc/constants';
