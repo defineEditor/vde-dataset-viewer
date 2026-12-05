@@ -6,7 +6,11 @@ import {
     setDefineFileId,
     setPathname,
 } from '@redux/slices/ui';
-import { addRecent, setValidatorData } from '@redux/slices/data';
+import {
+    addRecent,
+    addRecentDefine,
+    setValidatorData,
+} from '@redux/slices/data';
 import { openNewDataset } from '@utils/readData';
 import AppContext from '@utils/AppContext';
 import Follower from '@components/DragAndDrop/Follower';
@@ -122,6 +126,15 @@ const DragAndDrop: React.FC<Props> = ({ children }) => {
                             return;
                         }
 
+                        if (fileInfo.fullPath) {
+                            dispatch(
+                                addRecentDefine({
+                                    filename: fileInfo.filename,
+                                    fullPath: fileInfo.fullPath,
+                                    folder: fileInfo.folder || '',
+                                }),
+                            );
+                        }
                         dispatch(
                             openSnackbar({
                                 type: 'info',

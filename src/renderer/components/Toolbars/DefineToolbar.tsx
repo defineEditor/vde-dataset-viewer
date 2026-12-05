@@ -9,8 +9,15 @@ import { Tooltip, IconButton, Stack } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import FileOpenOutlinedIcon from '@mui/icons-material/FileOpenOutlined';
+import HistoryIcon from '@mui/icons-material/History';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
-import { openSnackbar, setDefineFileId, resetDefineUi } from '@redux/slices/ui';
+import {
+    openSnackbar,
+    setDefineFileId,
+    resetDefineUi,
+    toggleDefineSidebar,
+} from '@redux/slices/ui';
+import { addRecentDefine } from '@redux/slices/data';
 import AppContext from '@utils/AppContext';
 import DefineSearch, {
     DefineSearchHandle,
@@ -30,9 +37,16 @@ const DefineToolbar: React.FC = () => {
     const currentFileId = useAppSelector(
         (state) => state.ui.define.currentFileId,
     );
+    const defineSidebarOpen = useAppSelector(
+        (state) => state.ui.viewer.defineSidebarOpen,
+    );
 
     const [searchOpen, setSearchOpen] = useState(false);
     const defineSearchRef = useRef<DefineSearchHandle>(null);
+
+    const handleHistoryToggle = useCallback(() => {
+        dispatch(toggleDefineSidebar());
+    }, [dispatch]);
 
     const handleSearchToggle = useCallback(() => {
         setSearchOpen((prev) => !prev);
@@ -58,6 +72,15 @@ const DefineToolbar: React.FC = () => {
             return;
         }
 
+        if (fileInfo.fullPath) {
+            dispatch(
+                addRecentDefine({
+                    filename: fileInfo.filename,
+                    fullPath: fileInfo.fullPath,
+                    folder: fileInfo.folder || '',
+                }),
+            );
+        }
         dispatch(
             openSnackbar({
                 type: 'info',
@@ -113,6 +136,22 @@ const DefineToolbar: React.FC = () => {
                     <FileOpenOutlinedIcon
                         sx={{
                             color: 'grey.600',
+                        }}
+                    />
+                </IconButton>
+            </Tooltip>
+            <Tooltip title="Recent Define-XML Files" enterDelay={1000}>
+                <IconButton
+                    onClick={handleHistoryToggle}
+                    id="defineHistory"
+                    aria-label="Recent Define-XML Files"
+                    size="small"
+                >
+                    <HistoryIcon
+                        sx={{
+                            color: defineSidebarOpen
+                                ? 'primary.main'
+                                : 'grey.600',
                         }}
                     />
                 </IconButton>

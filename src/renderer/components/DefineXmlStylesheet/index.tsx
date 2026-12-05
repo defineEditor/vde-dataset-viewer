@@ -1,15 +1,18 @@
-import React, { useContext, useState, useEffect } from 'react';
+import React, { useContext, useState, useEffect, useCallback } from 'react';
 import { Box, Button, Stack } from '@mui/material';
 import AppContext from '@utils/AppContext';
 import { DefineXmlContent } from '@interfaces/defineXml';
 import { useAppSelector, useAppDispatch } from '@redux/hooks';
 import StylesheetLayout from '@components/DefineXmlStylesheet/StylesheetLayout';
+import DefineHistorySidebar from '@components/DefineXmlStylesheet/DefineHistorySidebar';
 import handleOpenDataset from '@utils/handleOpenDataset';
 import {
     openSnackbar,
     setDefineFileId,
     setDefineIsLoading,
+    setDefineSidebarOpen,
 } from '@redux/slices/ui';
+import { addRecentDefine } from '@redux/slices/data';
 import Loading from '@components/Loading';
 
 const styles = {
@@ -70,6 +73,14 @@ const DefineXml: React.FC = () => {
         (state) => state.ui.currentFileId,
     );
 
+    const defineSidebarOpen = useAppSelector(
+        (state) => state.ui.viewer.defineSidebarOpen,
+    );
+
+    const handleCloseSidebar = useCallback(() => {
+        dispatch(setDefineSidebarOpen(false));
+    }, [dispatch]);
+
     const handleOpenDefine = async () => {
         const fileInfo = await apiService.openDefineXml();
 
@@ -78,6 +89,15 @@ const DefineXml: React.FC = () => {
             return;
         }
 
+        if (fileInfo.fullPath) {
+            dispatch(
+                addRecentDefine({
+                    filename: fileInfo.filename,
+                    fullPath: fileInfo.fullPath,
+                    folder: fileInfo.folder || '',
+                }),
+            );
+        }
         dispatch(
             openSnackbar({
                 type: 'info',
@@ -163,30 +183,51 @@ const DefineXml: React.FC = () => {
         }
     }, [currentFileId, apiService, dispatch]);
 
+    const sidebar = (
+        <DefineHistorySidebar
+            open={defineSidebarOpen}
+            onClose={handleCloseSidebar}
+        />
+    );
+
     if (!content) {
         if (isDefineLoading) {
             return (
-                <Box sx={styles.container}>
-                    <Box sx={styles.loading}>
-                        <Loading />
-                        <Box sx={styles.sponsored}>Sponsored by:</Box>
+                <>
+                    {sidebar}
+                    <Box sx={styles.container}>
+                        <Box sx={styles.loading}>
+                            <Loading />
+                            <Box sx={styles.sponsored}>Sponsored by:</Box>
+                        </Box>
                     </Box>
-                </Box>
+                </>
             );
         }
         return (
-            <Box sx={styles.emptyCenter}>
-                <Stack direction="row" sx={styles.rowAlignCenter}>
-                    <Button sx={styles.openButton} onClick={handleOpenDefine}>
-                        Open file
-                    </Button>
-                    <Box>or drag and drop a Define-XML here</Box>
-                </Stack>
-            </Box>
+            <>
+                {sidebar}
+                <Box sx={styles.emptyCenter}>
+                    <Stack direction="row" sx={styles.rowAlignCenter}>
+                        <Button
+                            sx={styles.openButton}
+                            onClick={handleOpenDefine}
+                        >
+                            Open file
+                        </Button>
+                        <Box>or drag and drop a Define-XML here</Box>
+                    </Stack>
+                </Box>
+            </>
         );
     }
 
-    return <StylesheetLayout content={content} onOpenFile={handleOpenFile} />;
+    return (
+        <>
+            {sidebar}
+            <StylesheetLayout content={content} onOpenFile={handleOpenFile} />
+        </>
+    );
 };
 
 export default DefineXml;

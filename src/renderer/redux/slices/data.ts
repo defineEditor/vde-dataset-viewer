@@ -2,6 +2,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { data as initialData } from '@redux/initialState';
 import {
     IRecentFile,
+    IRecentDefineFile,
     BasicFilter,
     ConverterData,
     ValidationRunReport,
@@ -49,6 +50,19 @@ export const dataSlice = createSlice({
             state.recentFolders.unshift(folder);
 
             return state;
+        },
+        addRecentDefine: (state, action: PayloadAction<IRecentDefineFile>) => {
+            const index = state.recentDefineFiles.findIndex(
+                (recentFile) => recentFile.fullPath === action.payload.fullPath,
+            );
+
+            if (index !== -1) {
+                state.recentDefineFiles.splice(index, 1);
+            } else if (state.recentDefineFiles.length >= 10) {
+                state.recentDefineFiles.pop();
+            }
+
+            state.recentDefineFiles.unshift(action.payload);
         },
         setFilter: (
             state,
@@ -346,6 +360,7 @@ export const dataSlice = createSlice({
 
 export const {
     addRecent,
+    addRecentDefine,
     setFilter,
     addRecentCommand,
     resetFilter,

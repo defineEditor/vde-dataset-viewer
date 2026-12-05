@@ -186,6 +186,7 @@ export interface IUiViewer {
     validatorTab: 'validation' | 'results' | 'issues';
     filterInputMode: 'manual' | 'interactive';
     sidebarOpen: boolean;
+    defineSidebarOpen: boolean;
     bottomSection: 'dataset' | 'issues';
     searchOpen: boolean;
 }
@@ -288,6 +289,12 @@ export interface IRecentFile {
     path: string;
 }
 
+export interface IRecentDefineFile {
+    filename: string;
+    fullPath: string;
+    folder: string;
+}
+
 export interface ConverterData {
     configuration: ConversionConfig;
     destinationDir: string;
@@ -331,6 +338,7 @@ export interface IData {
     };
     recentFolders: string[];
     recentFiles: IRecentFile[];
+    recentDefineFiles: IRecentDefineFile[];
     filterData: {
         currentFilter: { [fileId: string]: BasicFilter };
         recentFilters: {
