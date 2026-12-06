@@ -528,6 +528,31 @@ class ApiService {
         return result;
     };
 
+    public countFilteredRecords = async (
+        fileId: string,
+        filterData?: BasicFilter,
+    ): Promise<number | null> => {
+        const file = this.openedFiles.find(
+            (fileItem) => fileItem.fileId === fileId,
+        );
+        if (file === undefined || file.mode === 'remote') {
+            return null;
+        }
+        const metadata = await this.getMetadata(fileId);
+        if (metadata === null) {
+            return null;
+        }
+        try {
+            return await window.electron.countFilteredRecords(
+                fileId,
+                filterData,
+                metadata.columns,
+            );
+        } catch (error) {
+            return null;
+        }
+    };
+
     public getUniqueValues = async ({
         fileId,
         columnIds,

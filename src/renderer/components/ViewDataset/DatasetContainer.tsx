@@ -4,6 +4,7 @@ import React, {
     useCallback,
     useContext,
     useMemo,
+    useRef,
 } from 'react';
 import Stack from '@mui/material/Stack';
 import Paper from '@mui/material/Paper';
@@ -193,10 +194,22 @@ const DatasetContainer: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [table, setTable] = useState<ITableData | null>(null);
     const [totalRecords, setTotalRecords] = useState(0);
+    const [totalFilteredRecords, setTotalFilteredRecords] = useState<
+        number | null
+    >(null);
+    const [isCountingFilteredRecords, setIsCountingFilteredRecords] =
+        useState(false);
+    const countRequestIdRef = useRef(0);
 
     const currentFilter = useAppSelector(
         (state) => state.data.filterData.currentFilter[currentFileId] || null,
     );
+
+    useEffect(() => {
+        countRequestIdRef.current += 1;
+        setTotalFilteredRecords(null);
+        setIsCountingFilteredRecords(false);
+    }, [currentFileId, currentFilter, table?.data]);
 
     const [contextMenu, setContextMenu] = useState<{
         position: { top: number; left: number };
@@ -583,6 +596,39 @@ const DatasetContainer: React.FC = () => {
         currentFilter,
     ]);
 
+    const canCountFilteredRecords =
+        currentFilter !== null &&
+        table !== null &&
+        table.metadata.records > pageSize &&
+        table.data.length >= pageSize;
+
+    const handleCountFilteredRecords = useCallback(async () => {
+        if (
+            !currentFileId ||
+            currentFilter === null ||
+            apiService === null ||
+            isCountingFilteredRecords
+        ) {
+            return;
+        }
+        countRequestIdRef.current += 1;
+        const requestId = countRequestIdRef.current;
+        setIsCountingFilteredRecords(true);
+        try {
+            const count = await apiService.countFilteredRecords(
+                currentFileId,
+                currentFilter,
+            );
+            if (countRequestIdRef.current === requestId && count !== null) {
+                setTotalFilteredRecords(count);
+            }
+        } finally {
+            if (countRequestIdRef.current === requestId) {
+                setIsCountingFilteredRecords(false);
+            }
+        }
+    }, [apiService, currentFileId, currentFilter, isCountingFilteredRecords]);
+
     if (table === null || currentFileId !== table.fileId) {
         return null;
     }
@@ -616,12 +662,16 @@ const DatasetContainer: React.FC = () => {
                     />
                 </Paper>
                 <BottomToolbar
-                    totalRecords={totalRecords}
+                    totalRecords={totalFilteredRecords ?? totalRecords}
+                    totalFilteredRecords={totalFilteredRecords}
                     page={page}
                     pageSize={pageSize}
                     records={table.metadata.records}
                     onPageChange={handleChangePage}
                     disablePagination={currentFilter !== null}
+                    canCountFilteredRecords={canCountFilteredRecords}
+                    isCountingFilteredRecords={isCountingFilteredRecords}
+                    onCountFilteredRecords={handleCountFilteredRecords}
                     issuesByRow={issueAnnotations?.byRow || null}
                     showIssues={showIssues}
                 />
