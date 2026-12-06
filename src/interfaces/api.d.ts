@@ -15,14 +15,8 @@ export {
     ColumnMetadata,
 } from 'js-array-filter';
 
-export type DataType =
-    | 'json'
-    | 'xpt'
-    | 'sas7bdat'
-    | 'sav'
-    | 'dta'
-    | 'zsav'
-    | 'por';
+// NDJSON/DSJC are the same type as JSON (Dataset-JSON)
+export type DataType = Exclude<InputFileExtension, 'ndjson' | 'dsjc'>;
 export type DataMode = 'local' | 'remote';
 
 export interface ApiOpenedFile {

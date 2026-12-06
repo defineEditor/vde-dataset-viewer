@@ -1,6 +1,6 @@
 import Filter from 'js-array-filter';
 import DatasetJson from 'js-stream-dataset-json';
-import { DatasetReadStat } from 'js-stream-sas7bdat';
+import { DatasetReadStat, DatasetRData } from 'js-stream-statdata';
 import DatasetXpt from 'xport-js';
 import {
     CompareProcessTask,
@@ -627,7 +627,7 @@ export const compareData = (
 
 const openFile = (filePath: string, encoding: BufferEncoding | 'default') => {
     const extension = filePath.split('.').pop()?.toLowerCase();
-    let data: DatasetJson | DatasetXpt | DatasetReadStat;
+    let data: DatasetJson | DatasetXpt | DatasetReadStat | DatasetRData;
     try {
         if (extension === 'xpt') {
             data = new DatasetXpt(filePath);
@@ -635,6 +635,8 @@ const openFile = (filePath: string, encoding: BufferEncoding | 'default') => {
             ['sas7bdat', 'sav', 'dta', 'zsav', 'por'].includes(extension || '')
         ) {
             data = new DatasetReadStat(filePath);
+        } else if (['rdata', 'rds'].includes(extension || '')) {
+            data = new DatasetRData(filePath);
         } else {
             const updatedEncoding: BufferEncoding =
                 encoding === 'default' ? 'utf8' : encoding;
@@ -651,7 +653,7 @@ const openFile = (filePath: string, encoding: BufferEncoding | 'default') => {
 };
 
 const getMetadata = async (
-    file: DatasetJson | DatasetXpt | DatasetReadStat,
+    file: DatasetJson | DatasetXpt | DatasetReadStat | DatasetRData,
 ): Promise<DatasetJsonMetadata> => {
     if (file instanceof DatasetXpt) {
         return file.getMetadata('dataset-json1.1');
@@ -660,7 +662,7 @@ const getMetadata = async (
 };
 
 const getData = async (
-    file: DatasetJson | DatasetXpt | DatasetReadStat,
+    file: DatasetJson | DatasetXpt | DatasetReadStat | DatasetRData,
     start: number,
     length: number,
     columns: ColumnMetadata[],
@@ -720,7 +722,7 @@ interface GroupChunk {
 }
 
 const createGroupStream = (
-    file: DatasetJson | DatasetXpt | DatasetReadStat,
+    file: DatasetJson | DatasetXpt | DatasetReadStat | DatasetRData,
     metadata: DatasetJsonMetadata,
     options: CompareSettings,
     filterData: BasicFilter | null,
@@ -916,7 +918,7 @@ process.parentPort.once(
             const baseFile = openFile(fileBase, encoding);
             const compFile = openFile(fileComp, encoding);
 
-            // If XPT/SAS7BDAT/SPSS/STATA is compared to JSON:
+            // If XPT/SAS7BDAT/SPSS/STATA/R is compared to JSON:
             // 1 - Convert datetime variable to their integer representation
             // 2 - null and missing values are treated as equal
             const baseExtension = fileBase.split('.').pop()?.toLowerCase();
@@ -928,6 +930,8 @@ process.parentPort.once(
                 'dta',
                 'zsav',
                 'por',
+                'rdata',
+                'rds',
             ].includes(baseExtension || '')
                 ? 'sas'
                 : 'json';
@@ -938,6 +942,8 @@ process.parentPort.once(
                 'dta',
                 'zsav',
                 'por',
+                'rdata',
+                'rds',
             ].includes(compExtension || '')
                 ? 'sas'
                 : 'json';

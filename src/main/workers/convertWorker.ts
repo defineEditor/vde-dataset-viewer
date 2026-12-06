@@ -1,6 +1,6 @@
 import DatasetXpt from 'xport-js';
 import DatasetJson, { ItemDataArray } from 'js-stream-dataset-json';
-import { DatasetReadStat } from 'js-stream-sas7bdat';
+import { DatasetReadStat, DatasetRData } from 'js-stream-statdata';
 import path from 'path';
 import fs from 'fs';
 import { tmpdir } from 'os';
@@ -11,11 +11,19 @@ import {
 } from '@interfaces/main';
 import { DatasetJsonMetadata, ItemType } from '@interfaces/common';
 
-const processSasMetadata = (
+const processMetadata = (
     metadata: DatasetJsonMetadata,
     options: ConvertTask['options'],
     outputName: string,
-    inputFormat: 'XPT' | 'SAS7BDAT' | 'DTA' | 'SAV' | 'ZSAV' | 'POR',
+    inputFormat:
+        | 'XPT'
+        | 'SAS7BDAT'
+        | 'DTA'
+        | 'SAV'
+        | 'ZSAV'
+        | 'POR'
+        | 'RDATA'
+        | 'RDS',
 ): DatasetJsonMetadata => {
     const newColumns = metadata.columns.map((column) => {
         const newColumn = { ...column };
@@ -281,7 +289,7 @@ const convertXpt = async (
             );
 
             const metadata = await datasetXpt.getMetadata('dataset-json1.1');
-            let updatedMetadata = processSasMetadata(
+            let updatedMetadata = processMetadata(
                 metadata,
                 options,
                 outputName,
@@ -551,7 +559,7 @@ const convertJson = async (
     }
 };
 
-const convertReadStat = async (
+const convertStatData = async (
     file: ConvertedFileInfo,
     options: ConvertTask['options'],
     sendMessage: (progress: number) => void,
@@ -559,7 +567,12 @@ const convertReadStat = async (
     try {
         const { destinationDir, prettyPrint } = options;
         const { outputName, fullPath } = file;
-        const datasetReadStat = new DatasetReadStat(fullPath);
+        const dataset: DatasetReadStat | DatasetRData = [
+            'rdata',
+            'rds',
+        ].includes(file.format)
+            ? new DatasetRData(fullPath)
+            : new DatasetReadStat(fullPath);
 
         if (options.outputFormat === 'CSV') {
             // Direct conversion to CSV
@@ -571,7 +584,7 @@ const convertReadStat = async (
                         : options.outEncoding,
             });
 
-            const metadata = await datasetReadStat.getMetadata();
+            const metadata = await dataset.getMetadata();
             const { columns } = metadata;
 
             // Write header row
@@ -582,7 +595,7 @@ const convertReadStat = async (
             const totalRecords = metadata.records || 0;
 
             // Process records using readRecords instead of read
-            for await (const obs of datasetReadStat.readRecords({
+            for await (const obs of dataset.readRecords({
                 bufferLength: 10000,
             })) {
                 const row = obs as ItemDataArray;
@@ -631,8 +644,8 @@ const convertReadStat = async (
             );
 
             // Get and process metadata
-            const metadata = await datasetReadStat.getMetadata();
-            let updatedMetadata = processSasMetadata(
+            const metadata = await dataset.getMetadata();
+            let updatedMetadata = processMetadata(
                 metadata,
                 options,
                 outputName,
@@ -641,7 +654,9 @@ const convertReadStat = async (
                     | 'DTA'
                     | 'SAV'
                     | 'ZSAV'
-                    | 'POR',
+                    | 'POR'
+                    | 'RDATA'
+                    | 'RDS',
             );
 
             // Set Dataset-JSON version
@@ -684,7 +699,7 @@ const convertReadStat = async (
 
             let buffer: ItemDataArray[] = [];
             // Read and process in blocks using readRecords instead of read
-            for await (const obs of datasetReadStat.readRecords({
+            for await (const obs of dataset.readRecords({
                 bufferLength: 10000,
                 type: 'array',
             })) {
@@ -767,9 +782,11 @@ process.parentPort.once(
         ) {
             await convertJson(file, options, sendMessage);
         } else if (
-            ['sas7bdat', 'sav', 'dta', 'zsav', 'por'].includes(file.format)
+            ['sas7bdat', 'sav', 'dta', 'zsav', 'por', 'rdata', 'rds'].includes(
+                file.format,
+            )
         ) {
-            await convertReadStat(file, options, sendMessage);
+            await convertStatData(file, options, sendMessage);
         }
         // Exit the process after a short delay to ensure all messages are sent
         setTimeout(() => {

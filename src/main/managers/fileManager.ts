@@ -1,6 +1,6 @@
 import { dialog, IpcMainInvokeEvent, BrowserWindow } from 'electron';
 import DatasetJson from 'js-stream-dataset-json';
-import { DatasetReadStat } from 'js-stream-sas7bdat';
+import { DatasetReadStat, DatasetRData } from 'js-stream-statdata';
 import DatasetXpt from 'xport-js';
 import {
     DataType,
@@ -33,7 +33,11 @@ const getHash = (str: string, lastModified: number): string => {
 
 class FileManager {
     private openedFiles: {
-        [key: string]: DatasetJson | DatasetXpt | DatasetReadStat;
+        [key: string]:
+            | DatasetJson
+            | DatasetXpt
+            | DatasetReadStat
+            | DatasetRData;
     } = {};
 
     private fileWatcher: FileWatcher = new FileWatcher();
@@ -194,6 +198,12 @@ class FileManager {
             case 'xpt':
                 type = 'xpt';
                 break;
+            case 'rdata':
+                type = 'rdata';
+                break;
+            case 'rds':
+                type = 'rds';
+                break;
             default:
                 return {
                     fileId: '',
@@ -203,7 +213,7 @@ class FileManager {
                     lastModified: 0,
                 };
         }
-        let data: DatasetJson | DatasetXpt | DatasetReadStat;
+        let data: DatasetJson | DatasetXpt | DatasetReadStat | DatasetRData;
         try {
             if (type === 'xpt') {
                 data = new DatasetXpt(newFile.path);
@@ -211,6 +221,8 @@ class FileManager {
                 ['sas7bdat', 'sav', 'dta', 'zsav', 'por'].includes(type)
             ) {
                 data = new DatasetReadStat(newFile.path);
+            } else if (['rdata', 'rds'].includes(type)) {
+                data = new DatasetRData(newFile.path);
             } else {
                 const updatedEncoding: BufferEncoding =
                     encoding === 'default' ? 'utf8' : encoding;
@@ -406,6 +418,8 @@ class FileManager {
                 )
             ) {
                 metadata = await new DatasetReadStat(filePath).getMetadata();
+            } else if (['rdata', 'rds'].includes(extension || '')) {
+                metadata = await new DatasetRData(filePath).getMetadata();
             } else if (['json', 'ndjson', 'dsjc'].includes(extension || '')) {
                 const updatedEncoding: BufferEncoding =
                     encoding === 'default' ? 'utf8' : encoding;
@@ -644,6 +658,10 @@ class FileManager {
                         format = 'ndjson';
                     } else if (parsedPath.ext.toLowerCase() === '.dsjc') {
                         format = 'dsjc';
+                    } else if (parsedPath.ext.toLowerCase() === '.rdata') {
+                        format = 'rdata';
+                    } else if (parsedPath.ext.toLowerCase() === '.rds') {
+                        format = 'rds';
                     } else {
                         format = '';
                     }
