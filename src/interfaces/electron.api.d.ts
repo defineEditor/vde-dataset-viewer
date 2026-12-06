@@ -63,6 +63,11 @@ export interface ElectronApi {
         filterData?: BasicFilter,
         columns?: ColumnMetadata[],
     ) => Promise<ItemDataArray[] | null>;
+    countFilteredRecords: (
+        fileId: string,
+        filterData?: BasicFilter,
+        columns?: ColumnMetadata[],
+    ) => Promise<number | null>;
     getUniqueValues: (
         fileId: string,
         columnIds: string[],

@@ -497,6 +497,65 @@ class FileManager {
         return null;
     };
 
+    public handleCountFilteredRecords = async (
+        event: IpcMainInvokeEvent,
+        fileId: string,
+        filterData?: BasicFilter,
+        columns?: ColumnMetadata[],
+    ): Promise<number | null> => {
+        const openedFile = this.openedFiles[fileId];
+        if (!openedFile) {
+            return null;
+        }
+        if (filterData === undefined || columns === undefined) {
+            return null;
+        }
+        try {
+            const filter = new Filter('dataset-json1.1', columns, filterData);
+            if (
+                openedFile instanceof DatasetReadStat ||
+                openedFile instanceof DatasetRData
+            ) {
+                const result = await openedFile.countFilteredRecords({
+                    filter,
+                });
+                return result.totalFilteredRecords;
+            }
+            if (openedFile instanceof DatasetXpt) {
+                let count = 0;
+                // eslint-disable-next-line no-restricted-syntax
+                for await (const row of openedFile.read({
+                    rowFormat: 'array',
+                    roundPrecision: 12,
+                    skipHeader: true,
+                })) {
+                    if (filter.filterRow(row as ItemDataArray)) {
+                        count += 1;
+                    }
+                }
+                return count;
+            }
+            let count = 0;
+            // eslint-disable-next-line no-restricted-syntax
+            for await (const row of openedFile.readRecords({
+                bufferLength: 10000,
+                type: 'array',
+            })) {
+                if (filter.filterRow(row as ItemDataArray)) {
+                    count += 1;
+                }
+            }
+            return count;
+        } catch (error) {
+            const filePath = openedFile.filePath || '';
+            event.sender.send('renderer:snackbarMessage', {
+                type: 'error',
+                message: `Error while counting filtered records for ${filePath}: ${(error as Error).message}`,
+            });
+            return null;
+        }
+    };
+
     public handleGetUniqueValues = async (
         event: IpcMainInvokeEvent,
         fileId: string,

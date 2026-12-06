@@ -46,6 +46,18 @@ const getData: ElectronApi['getData'] = (
         columns,
     );
 
+const countFilteredRecords: ElectronApi['countFilteredRecords'] = (
+    fileId,
+    filterData,
+    columns,
+) =>
+    ipcRenderer.invoke(
+        'read:countFilteredRecords',
+        fileId,
+        filterData,
+        columns,
+    );
+
 const getUniqueValues: ElectronApi['getUniqueValues'] = (
     fileId,
     columnIds,
@@ -257,6 +269,7 @@ contextBridge.exposeInMainWorld('electron', {
     getMetadata,
     getFileColumns,
     getData,
+    countFilteredRecords,
     getUniqueValues,
     saveLocalStore,
     loadLocalStore,

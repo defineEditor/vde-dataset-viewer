@@ -5,9 +5,12 @@ import {
     IconButton,
     Box,
     Tooltip,
+    Typography,
+    CircularProgress,
 } from '@mui/material';
 import TableViewOutlinedIcon from '@mui/icons-material/TableViewOutlined';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
+import ScheduleSendIcon from '@mui/icons-material/ScheduleSend';
 import { useAppSelector, useAppDispatch } from '@redux/hooks';
 import { setBottomSection } from '@redux/slices/ui';
 import DatasetNavigation from '@components/ViewDataset/DatasetNavigation';
@@ -59,6 +62,29 @@ const styles = {
         mx: 1,
         height: 32,
     },
+    filteredCountContainer: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0.5,
+        px: 2,
+    },
+    filteredCountText: {
+        color: 'text.primary',
+        whiteSpace: 'nowrap',
+    },
+    countButton: {
+        width: 28,
+        height: 28,
+        p: 0.25,
+        color: 'grey.600',
+    },
+    countProgress: {
+        width: 28,
+        height: 28,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
 };
 
 interface BottomToolbarProps {
@@ -75,6 +101,10 @@ interface BottomToolbarProps {
         | null;
     showIssues: boolean;
     disablePagination?: boolean;
+    canCountFilteredRecords?: boolean;
+    totalFilteredRecords?: number | null;
+    isCountingFilteredRecords?: boolean;
+    onCountFilteredRecords?: () => void;
 }
 
 const BottomToolbar: React.FC<BottomToolbarProps> = ({
@@ -86,6 +116,10 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
     issuesByRow,
     showIssues,
     disablePagination = false,
+    canCountFilteredRecords = false,
+    totalFilteredRecords = null,
+    isCountingFilteredRecords = false,
+    onCountFilteredRecords = undefined,
 }) => {
     const section = useAppSelector((state) => state.ui.viewer.bottomSection);
     const dispatch = useAppDispatch();
@@ -163,15 +197,63 @@ const BottomToolbar: React.FC<BottomToolbarProps> = ({
                 {/* Pagination */}
                 {records > 0 && (
                     <Box sx={styles.pagination}>
-                        <TablePagination
-                            component="div"
-                            count={totalRecords}
-                            page={page}
-                            disabled={disablePagination}
-                            onPageChange={onPageChange}
-                            rowsPerPage={pageSize}
-                            rowsPerPageOptions={[-1]}
-                        />
+                        {canCountFilteredRecords && onCountFilteredRecords ? (
+                            <Box sx={styles.filteredCountContainer}>
+                                {totalFilteredRecords !== null ? (
+                                    <Typography
+                                        variant="body2"
+                                        sx={styles.filteredCountText}
+                                    >
+                                        {`1–${pageSize.toLocaleString()} of ${totalFilteredRecords.toLocaleString()}`}
+                                    </Typography>
+                                ) : (
+                                    <>
+                                        <Typography
+                                            variant="body2"
+                                            sx={styles.filteredCountText}
+                                        >
+                                            {`1–${pageSize.toLocaleString()} of`}
+                                        </Typography>
+                                        {isCountingFilteredRecords ? (
+                                            <Tooltip title="Counting filtered records...">
+                                                <Box sx={styles.countProgress}>
+                                                    <CircularProgress
+                                                        size={14}
+                                                        thickness={5}
+                                                    />
+                                                </Box>
+                                            </Tooltip>
+                                        ) : (
+                                            <Tooltip
+                                                title="Count total filtered records"
+                                                enterDelay={600}
+                                            >
+                                                <IconButton
+                                                    size="small"
+                                                    aria-label="Count total filtered records"
+                                                    onClick={
+                                                        onCountFilteredRecords
+                                                    }
+                                                    sx={styles.countButton}
+                                                >
+                                                    <ScheduleSendIcon fontSize="small" />
+                                                </IconButton>
+                                            </Tooltip>
+                                        )}
+                                    </>
+                                )}
+                            </Box>
+                        ) : (
+                            <TablePagination
+                                component="div"
+                                count={totalRecords}
+                                page={page}
+                                disabled={disablePagination}
+                                onPageChange={onPageChange}
+                                rowsPerPage={pageSize}
+                                rowsPerPageOptions={[-1]}
+                            />
+                        )}
                     </Box>
                 )}
             </Stack>

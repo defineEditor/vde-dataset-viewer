@@ -13,6 +13,7 @@ Supported Formats:
 * SAS7BDAT
 * SPSS SAV, ZSAV, POR
 * Stata DTA
+* R Rdata, RDS (data frames)
 
 
 API Specification: [DataExchange-DatasetJson-API](https://github.com/cdisc-org/DataExchange-DatasetJson-API)

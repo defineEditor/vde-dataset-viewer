@@ -322,6 +322,10 @@ app.whenReady()
             fileManager.handleGetObservations,
         );
         ipcMain.handle(
+            'read:countFilteredRecords',
+            fileManager.handleCountFilteredRecords,
+        );
+        ipcMain.handle(
             'read:getUniqueValues',
             fileManager.handleGetUniqueValues,
         );
