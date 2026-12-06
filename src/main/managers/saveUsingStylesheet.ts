@@ -241,6 +241,11 @@ const saveUsingStylesheet = async ({
         show: false,
         webPreferences: {
             contextIsolation: true,
+            sandbox: true,
+            nodeIntegration: false,
+            javascript: false,
+            // Required so Chromium can apply a local file:// XSL stylesheet to a
+            // local file:// XML document.
             webSecurity: false,
         },
     });
