@@ -9,10 +9,7 @@ import TabPanel from '@mui/lab/TabPanel';
 import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useAppSelector, useAppDispatch } from '@redux/hooks';
-import {
-    openSnackbar,
-    setValidationReportTab,
-} from '@redux/slices/ui';
+import { openSnackbar, setValidationReportTab } from '@redux/slices/ui';
 import { setReport, setReportFilter } from '@redux/slices/data';
 import AppContext from '@utils/AppContext';
 import {

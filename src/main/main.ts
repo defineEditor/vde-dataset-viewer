@@ -284,7 +284,7 @@ app.whenReady()
         const netManager = new NetManager();
         const reportManager = new ReportManager(reportsDirectory);
         const taskManager = new TaskManager({ reportsDirectory });
-        const defineXmlManager = new DefineXmlManager();
+        const defineXmlManager = new DefineXmlManager(RESOURCES_PATH);
         ipcMain.handle('main:openFile', fileManager.handleFileOpen);
         ipcMain.handle('main:fetch', netManager.fetch);
         ipcMain.handle('main:closeFile', fileManager.handleFileClose);
@@ -340,6 +340,10 @@ app.whenReady()
             defineXmlManager.getDefineXmlContent,
         );
         ipcMain.handle('main:closeDefineXml', defineXmlManager.closeDefineXml);
+        ipcMain.handle(
+            'main:saveDefineXmlAsHtml',
+            defineXmlManager.saveDefineXmlAsHtml,
+        );
         ipcMain.handle(
             'main:startTask',
             (event: IpcMainInvokeEvent, task: MainTask) => {

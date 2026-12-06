@@ -39,6 +39,9 @@ const DefineSearch = forwardRef<DefineSearchHandle, DefineSearchProps>(
         const currentFileId = useAppSelector(
             (state) => state.ui.define.currentFileId,
         );
+        const compactMode = useAppSelector(
+            (state) => state.settings.other.compactMode,
+        );
 
         const [query, setQuery] = useState('');
         const [options, setOptions] =
@@ -151,6 +154,7 @@ const DefineSearch = forwardRef<DefineSearchHandle, DefineSearchProps>(
                 enabledOptions={DEFINE_SEARCH_OPTIONS}
                 activeMatchIndex={activeMatchIndex}
                 matchCount={matchCount}
+                compactMode={compactMode}
                 regexError={regexError}
                 placeholder="Find in Define-XML..."
                 ariaLabel="Search in Define-XML"
