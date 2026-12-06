@@ -1,19 +1,19 @@
 {
-  "name": "vde-dataset-viewer",
-  "version": "0.8.0",
-  "description": "VDE Dataset Viewer",
-  "license": "MIT",
-  "author": {
-    "name": "Dmitry Kolosov",
-    "email": "support@defineeditor.com"
-  },
-  "main": "./dist/main/main.js",
-  "scripts": {
-    "rebuild": "node -r ts-node/register ../../.erb/scripts/electron-rebuild.js",
-    "postinstall": "npm run rebuild && npm run link-modules",
-    "link-modules": "node -r ts-node/register ../../.erb/scripts/link-modules.ts"
-  },
-  "dependencies": {
-    "js-stream-sas7bdat": "^0.3.0"
-  }
+    "name": "vde-dataset-viewer",
+    "version": "0.8.0",
+    "description": "VDE Dataset Viewer",
+    "license": "MIT",
+    "author": {
+        "name": "Dmitry Kolosov",
+        "email": "support@defineeditor.com"
+    },
+    "main": "./dist/main/main.js",
+    "scripts": {
+        "rebuild": "node -r ts-node/register ../../.erb/scripts/electron-rebuild.js",
+        "postinstall": "npm run rebuild && npm run link-modules",
+        "link-modules": "node -r ts-node/register ../../.erb/scripts/link-modules.ts"
+    },
+    "dependencies": {
+        "js-stream-statdata": "^0.4.0"
+    }
 }

@@ -1,6 +1,6 @@
 import DatasetXpt from 'xport-js';
 import DatasetJson, { ItemDataArray } from 'js-stream-dataset-json';
-import { DatasetReadStat } from 'js-stream-sas7bdat';
+import { DatasetReadStat } from 'js-stream-statdata';
 import path from 'path';
 import fs from 'fs';
 import { tmpdir } from 'os';

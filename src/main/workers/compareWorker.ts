@@ -1,6 +1,6 @@
 import Filter from 'js-array-filter';
 import DatasetJson from 'js-stream-dataset-json';
-import { DatasetReadStat } from 'js-stream-sas7bdat';
+import { DatasetReadStat } from 'js-stream-statdata';
 import DatasetXpt from 'xport-js';
 import {
     CompareProcessTask,

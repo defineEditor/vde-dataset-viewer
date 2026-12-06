@@ -1,6 +1,6 @@
 import { dialog, IpcMainInvokeEvent, BrowserWindow } from 'electron';
 import DatasetJson from 'js-stream-dataset-json';
-import { DatasetReadStat } from 'js-stream-sas7bdat';
+import { DatasetReadStat } from 'js-stream-statdata';
 import DatasetXpt from 'xport-js';
 import {
     DataType,
