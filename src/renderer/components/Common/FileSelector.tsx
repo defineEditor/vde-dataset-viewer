@@ -71,6 +71,8 @@ const FileSelector: React.FC<FileSelectorProps> = ({
                 'sav',
                 'dta',
                 'zsav',
+                'rdata',
+                'rds',
                 'por',
             ],
         },
@@ -97,6 +99,10 @@ const FileSelector: React.FC<FileSelectorProps> = ({
         {
             name: 'SPSS',
             extensions: ['sav', 'zsav', 'por'],
+        },
+        {
+            name: 'R',
+            extensions: ['rdata', 'rds'],
         },
         {
             name: 'Stata',

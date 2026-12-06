@@ -44,6 +44,8 @@ export const inputFileExtension = [
     'json',
     'ndjson',
     'dsjc',
+    'rdata',
+    'rds',
 ] as const;
 
 export const themePalettes = {

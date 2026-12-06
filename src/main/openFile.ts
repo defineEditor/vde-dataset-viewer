@@ -36,6 +36,8 @@ const openFile = async (
                     'sav',
                     'dta',
                     'zsav',
+                    'rdata',
+                    'rds',
                     'por',
                 ],
             },
@@ -66,6 +68,10 @@ const openFile = async (
             {
                 name: 'Stata',
                 extensions: ['dta'],
+            },
+            {
+                name: 'R',
+                extensions: ['rdata', 'rds'],
             },
             {
                 name: 'All Files',

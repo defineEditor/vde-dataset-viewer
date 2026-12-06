@@ -77,6 +77,8 @@ const DragAndDrop: React.FC<Props> = ({ children }) => {
                         fileExtension === 'sas7bdat' ||
                         fileExtension === 'sav' ||
                         fileExtension === 'zsav' ||
+                        fileExtension === 'rdata' ||
+                        fileExtension === 'rds' ||
                         fileExtension === 'por' ||
                         fileExtension === 'dta' ||
                         fileExtension === 'dsjc'
