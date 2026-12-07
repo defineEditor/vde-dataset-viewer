@@ -78,6 +78,16 @@ const saveLocalStore: ElectronApi['saveLocalStore'] = (localStore) =>
 const loadLocalStore: ElectronApi['loadLocalStore'] = () =>
     ipcRenderer.invoke('store:load');
 
+const loadValidationReports: ElectronApi['loadValidationReports'] = () =>
+    ipcRenderer.invoke('store:loadReports');
+
+const saveValidationReport: ElectronApi['saveValidationReport'] = (report) =>
+    ipcRenderer.invoke('store:saveReport', report);
+
+const removeValidationReport: ElectronApi['removeValidationReport'] = (
+    reportId,
+) => ipcRenderer.invoke('store:removeReport', reportId);
+
 const checkForUpdates: ElectronApi['checkForUpdates'] = () =>
     ipcRenderer.invoke('main:checkForUpdates');
 
@@ -273,6 +283,9 @@ contextBridge.exposeInMainWorld('electron', {
     getUniqueValues,
     saveLocalStore,
     loadLocalStore,
+    loadValidationReports,
+    saveValidationReport,
+    removeValidationReport,
     checkForUpdates,
     downloadUpdate,
     onSaveStore,

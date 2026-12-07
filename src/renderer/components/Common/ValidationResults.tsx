@@ -14,6 +14,7 @@ import {
     InputAdornment,
     TablePagination,
     Tooltip,
+    CircularProgress,
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import DownloadIcon from '@mui/icons-material/Download';
@@ -35,6 +36,7 @@ import {
 } from '@redux/slices/data';
 import { ValidationRunReport } from '@interfaces/common';
 import getReportTitle from '@utils/getReportTitle';
+import useLoadValidationReports from '@renderer/hooks/useLoadValidationReports';
 import { paths } from '@/misc/constants';
 
 const styles = {
@@ -154,6 +156,7 @@ const ValidationResults: React.FC<ResultsProps> = ({
     }, [allReports, filePaths]);
 
     const { apiService } = React.useContext(AppContext);
+    const { isLoading } = useLoadValidationReports();
 
     // Get report titles;
     const reportTitles = useMemo(() => {
@@ -212,10 +215,14 @@ const ValidationResults: React.FC<ResultsProps> = ({
         index: number,
     ) => {
         event.stopPropagation();
-        dispatch(removeValidationReport({ id: reports[index].id }));
+        const reportToDelete = reports[index];
+        dispatch(removeValidationReport({ id: reportToDelete.id }));
         const deleteResult = await apiService.deleteValidationReport(
-            reports[index].output,
+            reportToDelete.output,
         );
+        if (typeof apiService.removeValidationReport === 'function') {
+            await apiService.removeValidationReport(reportToDelete.id);
+        }
         if (deleteResult === false) {
             dispatch(
                 openSnackbar({
@@ -353,12 +360,18 @@ const ValidationResults: React.FC<ResultsProps> = ({
                     Validation Results
                 </Typography>
                 <Box sx={styles.emptyState}>
-                    <Typography variant="body1">
-                        No validation reports available
-                    </Typography>
-                    <Typography variant="body2">
-                        Run a validation to see results here
-                    </Typography>
+                    {isLoading ? (
+                        <CircularProgress size={32} />
+                    ) : (
+                        <>
+                            <Typography variant="body1">
+                                No validation reports available
+                            </Typography>
+                            <Typography variant="body2">
+                                Run a validation to see results here
+                            </Typography>
+                        </>
+                    )}
                 </Box>
             </Box>
         );

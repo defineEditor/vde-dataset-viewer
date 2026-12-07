@@ -181,6 +181,7 @@ export const validator: ValidatorData = {
     },
     selectedFiles: [],
     reports: {},
+    reportsLoaded: false,
     reportData: {},
     reportFilters: {},
     lastReportSaveFolder: '',

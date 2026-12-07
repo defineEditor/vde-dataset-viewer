@@ -26,6 +26,7 @@ import {
     setShowIssues,
 } from '@redux/slices/ui';
 import { setReport } from '@redux/slices/data';
+import useLoadValidationReports from '@renderer/hooks/useLoadValidationReports';
 import getReportTitle from '@utils/getReportTitle';
 import transformReport from '@components/Validator/Report/transformReport';
 
@@ -117,6 +118,8 @@ const Issues: React.FC<IssuesProps> = ({
     const currentReportId = useAppSelector(
         (state) => state.ui.validationPage.currentReportId,
     );
+
+    useLoadValidationReports(Boolean(currentReportId));
 
     const report = useAppSelector(
         (state) =>

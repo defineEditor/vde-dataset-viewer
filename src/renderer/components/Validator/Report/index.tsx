@@ -24,6 +24,7 @@ import Configuration from '@components/Validator/Report/Configuration';
 import IssueOverview from '@components/Validator/Report/IssueOverview';
 import transformReport from '@components/Validator/Report/transformReport';
 import handleOpenDataset from '@utils/handleOpenDataset';
+import useLoadValidationReports from '@renderer/hooks/useLoadValidationReports';
 
 const styles = {
     container: {
@@ -86,6 +87,8 @@ const ValidationReportPage: React.FC = () => {
     const reportId = useAppSelector(
         (state) => state.ui.validationPage.currentReportId,
     );
+
+    useLoadValidationReports(Boolean(reportId));
 
     const report = useAppSelector(
         (state) => state.data.validator.reportData[reportId || ''] || null,

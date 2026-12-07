@@ -51,9 +51,11 @@ export const dehydrateState = (state: IStore): IStore => {
         ...data.compare,
         recentCompares: newData.compare.recentCompares,
     };
-    // Remove validation filter and current report
+    // Remove validation filter, loaded reports, and current report
     newData.validator = {
         ...newData.validator,
+        reports: {},
+        reportsLoaded: false,
         reportFilters: {},
         reportData: {},
         selectedFiles: [],

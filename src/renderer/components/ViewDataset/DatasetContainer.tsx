@@ -41,6 +41,7 @@ import DatasetSidebar from '@components/DatasetView/Sidebar';
 import getIssueAnnotations from '@utils/getIssueAnnotations';
 import BottomToolbar from '@components/ViewDataset/BottomToolbar';
 import ApiService from '@services/ApiService';
+import useLoadValidationReports from '@renderer/hooks/useLoadValidationReports';
 
 const styles = {
     main: {
@@ -541,6 +542,8 @@ const DatasetContainer: React.FC = () => {
     const currentReportId = useAppSelector(
         (state) => state.ui.validationPage.currentReportId,
     );
+
+    useLoadValidationReports(Boolean(currentReportId));
 
     const reportData: ParsedValidationReport | null = useAppSelector(
         (state) =>

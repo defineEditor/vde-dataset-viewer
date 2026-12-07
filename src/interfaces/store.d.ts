@@ -308,6 +308,7 @@ export interface ValidatorData {
         terminology: string[];
     };
     reports: { [id: string]: ValidationRunReport };
+    reportsLoaded: boolean;
     reportData: { [id: string]: ParsedValidationReport };
     reportFilters: {
         [id: string]: BasicFilter | null;

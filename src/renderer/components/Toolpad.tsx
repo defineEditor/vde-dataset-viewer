@@ -24,7 +24,6 @@ import WysiwygIcon from '@mui/icons-material/Wysiwyg';
 import InfoIcon from '@mui/icons-material/Info';
 import SettingsIcon from '@mui/icons-material/Settings';
 import KeyboardIcon from '@mui/icons-material/Keyboard';
-import FactCheckIcon from '@mui/icons-material/FactCheck';
 import DescriptionIcon from '@mui/icons-material/Description';
 import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -39,6 +38,7 @@ import DefineToolbar from '@components/Toolbars/DefineToolbar';
 import CompareToolbar from '@components/Toolbars/CompareToolbar';
 import ToolbarActions from '@components/ToolbarActions';
 import Shortcuts from '@components/Shortcuts';
+import ValidationProgressIcon from '@components/Common/ValidationProgressIcon';
 
 type NavigationEntry =
     | {
@@ -163,9 +163,6 @@ const styles = {
         px: appBarExpanded ? 2 : 1.5,
         mx: 1,
         borderRadius: 1.5,
-        '& .MuiListItemIcon-root': {
-            color: selected ? 'primary.main' : 'text.secondary',
-        },
         '& .MuiListItemText-primary': {
             fontWeight: selected ? 600 : 500,
         },
@@ -174,9 +171,7 @@ const styles = {
         minWidth: 0,
         mr: appBarExpanded ? 2 : 0,
         justifyContent: 'center',
-        '& .MuiSvgIcon-root': {
-            color: selected ? 'primary.main' : 'grey.600',
-        },
+        color: selected ? 'primary.main' : 'grey.600',
     }),
     listItemText: (appBarExpanded: boolean, selected: boolean) => ({
         opacity: appBarExpanded ? 1 : 0,
@@ -248,7 +243,12 @@ const NAVIGATION: NavigationEntry[] = [
         kind: 'item',
         pathname: paths.VALIDATOR,
         title: 'Validator',
-        icon: <FactCheckIcon />,
+        icon: (
+            <ValidationProgressIcon
+                validationId="globalvalidation"
+                idleColor="inherit"
+            />
+        ),
     },
     {
         id: 'compare',
