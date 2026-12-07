@@ -33,6 +33,10 @@ const RotatingGears = styled(Box)<{ speed: number }>(({ speed }) => ({
     position: 'absolute',
     top: 18,
     right: 50,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transformOrigin: 'center',
     animation: `rotate ${speed}s linear infinite`,
     '@keyframes rotate': {
         '0%': {
