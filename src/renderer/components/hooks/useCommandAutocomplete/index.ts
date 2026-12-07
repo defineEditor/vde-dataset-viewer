@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
     DatasetJsonMetadata,
-    FileInfo,
+    FolderContents,
     IRecentFile,
     ISettings,
     CommandAutocompleteCategory,
@@ -13,7 +13,10 @@ import type {
 import { resolveAutocompleteContext } from '@components/hooks/useCommandAutocomplete/config';
 import { getFilterAutocomplete } from '@components/hooks/useCommandAutocomplete/categories/filter';
 import { getHistoryAutocomplete } from '@components/hooks/useCommandAutocomplete/categories/history';
-import { getOpenAutocomplete } from '@components/hooks/useCommandAutocomplete/categories/open';
+import {
+    getOpenAutocomplete,
+    getOpenTargetFolder,
+} from '@components/hooks/useCommandAutocomplete/categories/open';
 import { getVariablesAutocomplete } from '@components/hooks/useCommandAutocomplete/categories/variables';
 import { formatFilterValueOption } from '@components/hooks/useCommandAutocomplete/utils';
 import getFolderName from '@utils/getFolderName';
@@ -66,8 +69,8 @@ export const useCommandAutocomplete = ({
     const [allValuesLoaded, setAllValuesLoaded] = useState<
         Record<string, boolean>
     >({});
-    const [folderFilesByPath, setFolderFilesByPath] = useState<
-        Record<string, FileInfo[]>
+    const [folderContentsByPath, setFolderContentsByPath] = useState<
+        Record<string, FolderContents>
     >({});
     const [loadingFolderPath, setLoadingFolderPath] = useState<string | null>(
         null,
@@ -82,6 +85,11 @@ export const useCommandAutocomplete = ({
     const context = useMemo(
         () => resolveAutocompleteContext({ category, command }),
         [category, command],
+    );
+
+    const openTargetFolderPath = useMemo(
+        () => getOpenTargetFolder(context, currentFolderPath),
+        [context, currentFolderPath],
     );
 
     const commandAutocomplete = useMemo<CommandAutocompleteState | null>(() => {
@@ -101,8 +109,8 @@ export const useCommandAutocomplete = ({
             historyOptions,
             allValuesColumns,
             recentFiles,
-            folderFiles: currentFolderPath
-                ? folderFilesByPath[currentFolderPath]
+            folderContents: openTargetFolderPath
+                ? folderContentsByPath[openTargetFolderPath]
                 : undefined,
             currentFilePath,
         };
@@ -125,10 +133,10 @@ export const useCommandAutocomplete = ({
         columnTypes,
         context,
         currentFilePath,
-        currentFolderPath,
-        folderFilesByPath,
+        folderContentsByPath,
         historyOptions,
         metadata,
+        openTargetFolderPath,
         recentFiles,
         uniqueValueOptions,
         allValuesColumns,
@@ -273,10 +281,10 @@ export const useCommandAutocomplete = ({
     useEffect(() => {
         if (
             context.category !== 'open' ||
-            !currentFolderPath ||
+            !openTargetFolderPath ||
             !apiService.getFolderFiles ||
-            folderFilesByPath[currentFolderPath] !== undefined ||
-            inFlightFoldersRef.current.has(currentFolderPath)
+            folderContentsByPath[openTargetFolderPath] !== undefined ||
+            inFlightFoldersRef.current.has(openTargetFolderPath)
         ) {
             return undefined;
         }
@@ -284,30 +292,40 @@ export const useCommandAutocomplete = ({
         let cancelled = false;
         const inFlightFolders = inFlightFoldersRef.current;
         const { getFolderFiles } = apiService;
-        inFlightFolders.add(currentFolderPath);
-        setLoadingFolderPath(currentFolderPath);
+        inFlightFolders.add(openTargetFolderPath);
+        setLoadingFolderPath(openTargetFolderPath);
 
         const loadFolderFiles = async () => {
             try {
-                const contents = await getFolderFiles(currentFolderPath);
+                const contents = await getFolderFiles(openTargetFolderPath);
                 if (!cancelled) {
-                    setFolderFilesByPath((prev) => ({
+                    setFolderContentsByPath((prev) => ({
                         ...prev,
-                        [currentFolderPath]: contents?.files ?? [],
+                        [openTargetFolderPath]: contents ?? {
+                            folderPath: openTargetFolderPath,
+                            parentPath: null,
+                            folders: [],
+                            files: [],
+                        },
                     }));
                 }
             } catch (_error) {
                 if (!cancelled) {
-                    setFolderFilesByPath((prev) => ({
+                    setFolderContentsByPath((prev) => ({
                         ...prev,
-                        [currentFolderPath]: [],
+                        [openTargetFolderPath]: {
+                            folderPath: openTargetFolderPath,
+                            parentPath: null,
+                            folders: [],
+                            files: [],
+                        },
                     }));
                 }
             } finally {
-                inFlightFolders.delete(currentFolderPath);
+                inFlightFolders.delete(openTargetFolderPath);
                 if (!cancelled) {
                     setLoadingFolderPath((prev) =>
-                        prev === currentFolderPath ? null : prev,
+                        prev === openTargetFolderPath ? null : prev,
                     );
                 }
             }
@@ -317,9 +335,14 @@ export const useCommandAutocomplete = ({
 
         return () => {
             cancelled = true;
-            inFlightFolders.delete(currentFolderPath);
+            inFlightFolders.delete(openTargetFolderPath);
         };
-    }, [apiService, context.category, currentFolderPath, folderFilesByPath]);
+    }, [
+        apiService,
+        context.category,
+        folderContentsByPath,
+        openTargetFolderPath,
+    ]);
 
     return {
         commandAutocomplete,
@@ -330,9 +353,9 @@ export const useCommandAutocomplete = ({
             (loadingValueColumnId &&
                 uniqueValueOptions[loadingValueColumnId] === undefined) ||
             (context.category === 'open' &&
-                Boolean(currentFolderPath) &&
-                loadingFolderPath === currentFolderPath &&
-                folderFilesByPath[currentFolderPath] === undefined),
+                Boolean(openTargetFolderPath) &&
+                loadingFolderPath === openTargetFolderPath &&
+                folderContentsByPath[openTargetFolderPath] === undefined),
         ),
         resolvedCategory: context.category,
     };

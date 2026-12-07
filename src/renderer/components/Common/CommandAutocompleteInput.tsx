@@ -179,6 +179,38 @@ const handleRenderOption = (
                 </Box>
             );
         }
+        if (option.type === 'folder') {
+            return (
+                <Box key={key} component="li" {...optionProps}>
+                    <Stack sx={styles.fileOption}>
+                        <Stack
+                            direction="row"
+                            spacing={1}
+                            sx={styles.variableValue}
+                        >
+                            <Typography variant="body2" noWrap>
+                                {option.filename}
+                            </Typography>
+                            <Chip
+                                label="folder"
+                                size="small"
+                                color="default"
+                                sx={styles.chip}
+                            />
+                        </Stack>
+                        {option.folder && (
+                            <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                noWrap
+                            >
+                                {option.folder}
+                            </Typography>
+                        )}
+                    </Stack>
+                </Box>
+            );
+        }
         return (
             <Box key={key} component="li" {...optionProps}>
                 <Stack sx={styles.fileOption}>

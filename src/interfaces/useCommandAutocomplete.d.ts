@@ -1,5 +1,5 @@
 import type { DatasetJsonMetadata } from '@interfaces/api';
-import type { FileInfo, FolderContents } from '@interfaces/main';
+import type { FolderContents } from '@interfaces/main';
 import type { IRecentFile, ISettings } from '@interfaces/store';
 import type { ColumnType } from '@interfaces/table';
 
@@ -37,10 +37,10 @@ export type FilterValueOptions = {
 
 export interface OpenFileOption {
     value: string;
-    type: 'file' | 'header';
+    type: 'file' | 'folder' | 'header';
     filename: string;
     folder: string;
-    group?: 'recent' | 'folder';
+    group?: 'recent' | 'folder' | 'path';
 }
 
 export type OpenFileOptions = OpenFileOption[];
@@ -75,6 +75,6 @@ export interface CategoryAutocompleteParams {
     allValuesColumns: string[];
     historyOptions?: string[];
     recentFiles?: IRecentFile[];
-    folderFiles?: FileInfo[];
+    folderContents?: FolderContents;
     currentFilePath?: string;
 }
