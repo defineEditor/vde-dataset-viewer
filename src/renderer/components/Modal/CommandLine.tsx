@@ -84,7 +84,7 @@ const CommandLine: React.FC<IUiModal> = () => {
         (state) => state.ui.validation[validationId]?.status || 'not started',
     );
 
-    const currentFile = apiService.getOpenedFiles?.(currentFileId)?.[0];
+    const currentFile = apiService.getOpenedFiles(currentFileId)[0];
     const currentFilePath =
         currentFile?.mode === 'local' ? currentFile.path : undefined;
 
@@ -307,8 +307,8 @@ const CommandLine: React.FC<IUiModal> = () => {
                         break;
                     }
                     const openedFile = apiService
-                        .getOpenedFiles?.()
-                        ?.find(
+                        .getOpenedFiles()
+                        .find(
                             (file) =>
                                 file.mode === 'local' &&
                                 !file.compareId &&

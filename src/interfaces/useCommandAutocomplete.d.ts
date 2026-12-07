@@ -27,7 +27,7 @@ export interface UniqueValuesApi {
             }
         >
     >;
-    getFolderFiles?: (folderPath: string) => Promise<FolderContents>;
+    getFolderFiles: (folderPath: string) => Promise<FolderContents>;
 }
 
 export type FilterValueOptions = {

@@ -970,6 +970,16 @@ export const parseDatasetCommand = ({
             };
         }
 
+        if (
+            commands.length > 1 &&
+            result.actions.some((action) => action.type === 'openDataset')
+        ) {
+            return {
+                ok: false,
+                error: 'Open command cannot be chained with other commands.',
+            };
+        }
+
         actions.push(...result.actions);
         for (const action of result.actions) {
             state = applyActionToState(action, state, metadata);

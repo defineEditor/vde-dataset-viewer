@@ -16,10 +16,12 @@ import { getHistoryAutocomplete } from '@components/hooks/useCommandAutocomplete
 import {
     getOpenAutocomplete,
     getOpenTargetFolder,
+    splitFilePath,
 } from '@components/hooks/useCommandAutocomplete/categories/open';
 import { getVariablesAutocomplete } from '@components/hooks/useCommandAutocomplete/categories/variables';
 import { formatFilterValueOption } from '@components/hooks/useCommandAutocomplete/utils';
-import getFolderName from '@utils/getFolderName';
+
+const FOLDER_AUTOCOMPLETE_DEBOUNCE_MS = 150;
 
 export type {
     CommandAutocompleteCategory,
@@ -76,9 +78,10 @@ export const useCommandAutocomplete = ({
         null,
     );
     const inFlightFoldersRef = useRef<Set<string>>(new Set());
+    const loadedFoldersRef = useRef<Set<string>>(new Set());
 
     const currentFolderPath = useMemo(
-        () => (currentFilePath ? getFolderName(currentFilePath) : ''),
+        () => (currentFilePath ? splitFilePath(currentFilePath).folder : ''),
         [currentFilePath],
     );
 
@@ -282,8 +285,7 @@ export const useCommandAutocomplete = ({
         if (
             context.category !== 'open' ||
             !openTargetFolderPath ||
-            !apiService.getFolderFiles ||
-            folderContentsByPath[openTargetFolderPath] !== undefined ||
+            loadedFoldersRef.current.has(openTargetFolderPath) ||
             inFlightFoldersRef.current.has(openTargetFolderPath)
         ) {
             return undefined;
@@ -291,58 +293,64 @@ export const useCommandAutocomplete = ({
 
         let cancelled = false;
         const inFlightFolders = inFlightFoldersRef.current;
+        const loadedFolders = loadedFoldersRef.current;
         const { getFolderFiles } = apiService;
-        inFlightFolders.add(openTargetFolderPath);
-        setLoadingFolderPath(openTargetFolderPath);
 
-        const loadFolderFiles = async () => {
-            try {
-                const contents = await getFolderFiles(openTargetFolderPath);
-                if (!cancelled) {
-                    setFolderContentsByPath((prev) => ({
-                        ...prev,
-                        [openTargetFolderPath]: contents ?? {
-                            folderPath: openTargetFolderPath,
-                            parentPath: null,
-                            folders: [],
-                            files: [],
-                        },
-                    }));
-                }
-            } catch (_error) {
-                if (!cancelled) {
-                    setFolderContentsByPath((prev) => ({
-                        ...prev,
-                        [openTargetFolderPath]: {
-                            folderPath: openTargetFolderPath,
-                            parentPath: null,
-                            folders: [],
-                            files: [],
-                        },
-                    }));
-                }
-            } finally {
-                inFlightFolders.delete(openTargetFolderPath);
-                if (!cancelled) {
-                    setLoadingFolderPath((prev) =>
-                        prev === openTargetFolderPath ? null : prev,
-                    );
-                }
+        const timerId = setTimeout(() => {
+            if (cancelled || loadedFolders.has(openTargetFolderPath)) {
+                return;
             }
-        };
 
-        loadFolderFiles().catch(() => undefined);
+            inFlightFolders.add(openTargetFolderPath);
+            setLoadingFolderPath(openTargetFolderPath);
+
+            const loadFolderFiles = async () => {
+                try {
+                    const contents = await getFolderFiles(openTargetFolderPath);
+                    if (!cancelled) {
+                        loadedFolders.add(openTargetFolderPath);
+                        setFolderContentsByPath((prev) => ({
+                            ...prev,
+                            [openTargetFolderPath]: contents ?? {
+                                folderPath: openTargetFolderPath,
+                                parentPath: null,
+                                folders: [],
+                                files: [],
+                            },
+                        }));
+                    }
+                } catch (_error) {
+                    if (!cancelled) {
+                        loadedFolders.add(openTargetFolderPath);
+                        setFolderContentsByPath((prev) => ({
+                            ...prev,
+                            [openTargetFolderPath]: {
+                                folderPath: openTargetFolderPath,
+                                parentPath: null,
+                                folders: [],
+                                files: [],
+                            },
+                        }));
+                    }
+                } finally {
+                    inFlightFolders.delete(openTargetFolderPath);
+                    if (!cancelled) {
+                        setLoadingFolderPath((prev) =>
+                            prev === openTargetFolderPath ? null : prev,
+                        );
+                    }
+                }
+            };
+
+            loadFolderFiles().catch(() => undefined);
+        }, FOLDER_AUTOCOMPLETE_DEBOUNCE_MS);
 
         return () => {
             cancelled = true;
+            clearTimeout(timerId);
             inFlightFolders.delete(openTargetFolderPath);
         };
-    }, [
-        apiService,
-        context.category,
-        folderContentsByPath,
-        openTargetFolderPath,
-    ]);
+    }, [apiService, context.category, openTargetFolderPath]);
 
     return {
         commandAutocomplete,

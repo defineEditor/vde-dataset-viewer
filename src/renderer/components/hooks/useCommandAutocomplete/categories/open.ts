@@ -35,29 +35,48 @@ const isPathInput = (value: string): boolean => {
     );
 };
 
-const splitFilePath = (
+const getPreferredSeparator = (
+    value: string,
+    fallback: string = '/',
+): string => {
+    if (value.includes('\\') || /^[a-zA-Z]:/.test(value)) {
+        return '\\';
+    }
+    if (value.includes('/')) {
+        return '/';
+    }
+    return fallback;
+};
+
+export const splitFilePath = (
     filePath: string,
     fallbackName?: string,
-): { filename: string; folder: string } => {
+): { filename: string; folder: string; separator: string } => {
     const lastSeparator = Math.max(
         filePath.lastIndexOf('/'),
         filePath.lastIndexOf('\\'),
     );
+    const separator = getPreferredSeparator(filePath);
 
     if (lastSeparator === -1) {
         return {
             filename: filePath || fallbackName || '',
             folder: '',
+            separator,
         };
     }
 
+    const dirPart = filePath.slice(0, lastSeparator);
     const filename = filePath.slice(lastSeparator + 1) || fallbackName || '';
-    const folder =
-        lastSeparator === 0
-            ? filePath.slice(0, 1)
-            : filePath.slice(0, lastSeparator);
 
-    return { filename, folder };
+    let folder = dirPart;
+    if (lastSeparator === 0) {
+        folder = filePath[0];
+    } else if (/^[a-zA-Z]:$/.test(dirPart)) {
+        folder = `${dirPart}${filePath[lastSeparator]}`;
+    }
+
+    return { filename, folder, separator };
 };
 
 const formatOpenPathValue = (filePath: string): string => {
@@ -91,8 +110,7 @@ const resolveRelativeFolder = (
     baseFolder: string,
     relativeDir: string,
 ): string => {
-    const separator =
-        baseFolder.includes('\\') || /^[a-zA-Z]:/.test(baseFolder) ? '\\' : '/';
+    const separator = getPreferredSeparator(baseFolder);
     let root = '';
     let rest = baseFolder;
 
@@ -142,100 +160,45 @@ export const resolveOpenPathTarget = (
         return null;
     }
 
-    if (rawSearch.startsWith('.')) {
-        if (!currentFolderPath) {
-            return null;
-        }
-        const separator =
-            rawSearch.includes('\\') ||
-            currentFolderPath.includes('\\') ||
-            /^[a-zA-Z]:/.test(currentFolderPath)
-                ? '\\'
-                : '/';
-
-        if (rawSearch === '.' || rawSearch === '..') {
-            return {
-                targetFolderPath: resolveRelativeFolder(
-                    currentFolderPath,
-                    rawSearch,
-                ),
-                nameFilter: '',
-                separator,
-                isDirectoryQuery: true,
-            };
-        }
-
-        const hasTrailingSeparator =
-            rawSearch.endsWith('/') || rawSearch.endsWith('\\');
-        if (hasTrailingSeparator) {
-            return {
-                targetFolderPath: resolveRelativeFolder(
-                    currentFolderPath,
-                    rawSearch,
-                ),
-                nameFilter: '',
-                separator,
-                isDirectoryQuery: true,
-            };
-        }
-
-        const lastSeparator = Math.max(
-            rawSearch.lastIndexOf('/'),
-            rawSearch.lastIndexOf('\\'),
-        );
-        const dirPart = rawSearch.slice(0, lastSeparator);
-        const nameFilter = rawSearch.slice(lastSeparator + 1);
-        return {
-            targetFolderPath: resolveRelativeFolder(currentFolderPath, dirPart),
-            nameFilter,
-            separator,
-            isDirectoryQuery: false,
-        };
+    const isRelative = rawSearch.startsWith('.');
+    if (isRelative && !currentFolderPath) {
+        return null;
     }
 
-    const separator =
-        rawSearch.includes('\\') || /^[a-zA-Z]:/.test(rawSearch) ? '\\' : '/';
+    const baseSeparator = isRelative
+        ? getPreferredSeparator(currentFolderPath)
+        : '/';
+    const separator = getPreferredSeparator(rawSearch, baseSeparator);
 
-    if (/^[a-zA-Z]:$/.test(rawSearch)) {
-        return {
-            targetFolderPath: `${rawSearch}\\`,
-            nameFilter: '',
-            separator: '\\',
-            isDirectoryQuery: true,
-        };
-    }
+    if (
+        (isRelative && (rawSearch === '.' || rawSearch === '..')) ||
+        /^[a-zA-Z]:$/.test(rawSearch) ||
+        rawSearch.endsWith('/') ||
+        rawSearch.endsWith('\\')
+    ) {
+        const dirInput = /^[a-zA-Z]:$/.test(rawSearch)
+            ? `${rawSearch}\\`
+            : rawSearch === '/' ||
+                rawSearch === '\\' ||
+                /^[a-zA-Z]:[\\/]$/.test(rawSearch)
+              ? rawSearch
+              : rawSearch.replace(/[\\/]+$/, '');
 
-    const hasTrailingSeparator =
-        rawSearch.endsWith('/') || rawSearch.endsWith('\\');
-    if (hasTrailingSeparator) {
-        const isRoot =
-            rawSearch === '/' ||
-            rawSearch === '\\' ||
-            /^[a-zA-Z]:[\\/]$/.test(rawSearch);
         return {
-            targetFolderPath: isRoot ? rawSearch : rawSearch.slice(0, -1),
+            targetFolderPath: isRelative
+                ? resolveRelativeFolder(currentFolderPath, dirInput)
+                : dirInput,
             nameFilter: '',
             separator,
             isDirectoryQuery: true,
         };
     }
 
-    const lastSeparator = Math.max(
-        rawSearch.lastIndexOf('/'),
-        rawSearch.lastIndexOf('\\'),
-    );
-    const dirPart = rawSearch.slice(0, lastSeparator);
-    const nameFilter = rawSearch.slice(lastSeparator + 1);
-
-    let targetFolderPath = dirPart;
-    if (lastSeparator === 0) {
-        targetFolderPath = rawSearch[0];
-    } else if (/^[a-zA-Z]:$/.test(dirPart)) {
-        targetFolderPath = `${dirPart}${rawSearch[lastSeparator]}`;
-    }
-
+    const { folder: dirPart, filename: nameFilter } = splitFilePath(rawSearch);
     return {
-        targetFolderPath,
+        targetFolderPath: isRelative
+            ? resolveRelativeFolder(currentFolderPath, dirPart)
+            : dirPart,
         nameFilter,
         separator,
         isDirectoryQuery: false,
