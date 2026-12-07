@@ -23,8 +23,10 @@ import { updateValidation, openSnackbar } from '@redux/slices/ui';
 // Minimal interface for ApiService context
 interface ApiServiceContext {
     startTask: (task: MainTask) => Promise<boolean | { error: string }>;
-    subscribeToTaskProgress: (callback: (info: TaskProgress) => void) => void;
-    cleanTaskProgressListeners: () => void;
+    subscribeToTaskProgress: (
+        callback: (info: TaskProgress) => void,
+    ) => (() => void) | void;
+    cleanTaskProgressListeners?: () => void;
     loadValidationReports?: () => Promise<{
         [id: string]: ValidationRunReport;
     }>;
@@ -73,9 +75,6 @@ export const startValidation = async (
         }),
     );
 
-    // Clean previous listeners
-    context.cleanTaskProgressListeners();
-
     // Select those files which need to be converted;
     const filesToConvert: ConvertedFileInfo[] = files
         .filter((file) => {
@@ -105,7 +104,7 @@ export const startValidation = async (
     let validationProgressThreshold = 1; // Start with 1% threshold
 
     // Set up progress subscription
-    context.subscribeToTaskProgress(async (info: TaskProgress) => {
+    const unsubscribe = context.subscribeToTaskProgress(async (info) => {
         if (
             info.type === mainTaskTypes.CONVERT &&
             info.id.replace(/-\d+$/, '') === validationId
@@ -178,6 +177,7 @@ export const startValidation = async (
                 }
             }
             if (info.progress === 100) {
+                unsubscribe?.();
                 if (info.error) {
                     store.dispatch(
                         updateValidation({
@@ -358,8 +358,12 @@ export const startValidation = async (
         const conversionResult = await context.startTask(conversionTask);
         if (conversionResult === true) {
             const validationResult = await context.startTask(validationTask);
+            if (validationResult !== true) {
+                unsubscribe?.();
+            }
             return validationResult;
         }
+        unsubscribe?.();
         if (typeof conversionResult === 'object' && conversionResult.error) {
             store.dispatch(
                 openSnackbar({
@@ -372,6 +376,9 @@ export const startValidation = async (
         return conversionResult;
     }
     const validationResult = await context.startTask(validationTask);
+    if (validationResult !== true) {
+        unsubscribe?.();
+    }
     return validationResult;
 };
 
