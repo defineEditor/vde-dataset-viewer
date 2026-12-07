@@ -406,16 +406,6 @@ const DatasetHeaderCell: React.FC<{
                             </Stack>
                         ) : (
                             <TableSortLabel
-                                onClick={() => {
-                                    onSortingChange([
-                                        {
-                                            id: header.id,
-                                            desc: isSorted
-                                                ? !isSorted.desc
-                                                : false,
-                                        },
-                                    ]);
-                                }}
                                 onMouseDown={(event: React.MouseEvent) => {
                                     if (event.button === 0) {
                                         handleMouseDown(null, header.id);
@@ -427,6 +417,27 @@ const DatasetHeaderCell: React.FC<{
                                 active={!!isSorted}
                                 direction={isSorted?.desc ? 'desc' : 'asc'}
                                 sx={styles.tableHeaderLabel}
+                                slotProps={{
+                                    icon: {
+                                        onClick: () => {
+                                            onSortingChange([
+                                                {
+                                                    id: header.id,
+                                                    desc: isSorted
+                                                        ? !isSorted.desc
+                                                        : false,
+                                                },
+                                            ]);
+                                        },
+                                        onMouseDown: (
+                                            event: React.MouseEvent,
+                                        ) => {
+                                            if (event.button === 0) {
+                                                event.stopPropagation();
+                                            }
+                                        },
+                                    },
+                                }}
                             >
                                 <Box sx={styles.tableHeaderText}>
                                     {flexRender(
