@@ -22,7 +22,7 @@ import {
     resizeWindow,
     getDeveloperInfo,
     parseArgs,
-} from '@/main/utils';
+} from '@/main/utils/utils';
 import { checkForUpdates, downloadUpdate } from '@/main/appUpdate';
 import FileManager from '@/main/managers/fileManager';
 import NetManager from '@/main/managers/netManager';

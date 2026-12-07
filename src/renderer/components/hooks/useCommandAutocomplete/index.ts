@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
     DatasetJsonMetadata,
+    FolderContents,
+    IRecentFile,
     ISettings,
     CommandAutocompleteCategory,
     CommandAutocompleteState,
@@ -11,8 +13,15 @@ import type {
 import { resolveAutocompleteContext } from '@components/hooks/useCommandAutocomplete/config';
 import { getFilterAutocomplete } from '@components/hooks/useCommandAutocomplete/categories/filter';
 import { getHistoryAutocomplete } from '@components/hooks/useCommandAutocomplete/categories/history';
+import {
+    getOpenAutocomplete,
+    getOpenTargetFolder,
+    splitFilePath,
+} from '@components/hooks/useCommandAutocomplete/categories/open';
 import { getVariablesAutocomplete } from '@components/hooks/useCommandAutocomplete/categories/variables';
 import { formatFilterValueOption } from '@components/hooks/useCommandAutocomplete/utils';
+
+const FOLDER_AUTOCOMPLETE_DEBOUNCE_MS = 150;
 
 export type {
     CommandAutocompleteCategory,
@@ -32,6 +41,8 @@ export const useCommandAutocomplete = ({
     historyOptions,
     metadata,
     settings,
+    recentFiles,
+    currentFilePath,
 }: {
     apiService: UniqueValuesApi;
     allColumnNames: string[];
@@ -43,6 +54,8 @@ export const useCommandAutocomplete = ({
     historyOptions?: string[];
     metadata?: DatasetJsonMetadata;
     settings: ISettings;
+    recentFiles?: IRecentFile[];
+    currentFilePath?: string;
 }): {
     commandAutocomplete: CommandAutocompleteState | null;
     isAutocompleteLoading: boolean;
@@ -58,14 +71,36 @@ export const useCommandAutocomplete = ({
     const [allValuesLoaded, setAllValuesLoaded] = useState<
         Record<string, boolean>
     >({});
+    const [folderContentsByPath, setFolderContentsByPath] = useState<
+        Record<string, FolderContents>
+    >({});
+    const [loadingFolderPath, setLoadingFolderPath] = useState<string | null>(
+        null,
+    );
+    const inFlightFoldersRef = useRef<Set<string>>(new Set());
+    const loadedFoldersRef = useRef<Set<string>>(new Set());
+
+    const currentFolderPath = useMemo(
+        () => (currentFilePath ? splitFilePath(currentFilePath).folder : ''),
+        [currentFilePath],
+    );
 
     const context = useMemo(
         () => resolveAutocompleteContext({ category, command }),
         [category, command],
     );
 
+    const openTargetFolderPath = useMemo(
+        () => getOpenTargetFolder(context, currentFolderPath),
+        [context, currentFolderPath],
+    );
+
     const commandAutocomplete = useMemo<CommandAutocompleteState | null>(() => {
-        if (!metadata && context.category !== 'history') {
+        if (
+            !metadata &&
+            context.category !== 'history' &&
+            context.category !== 'open'
+        ) {
             return null;
         }
 
@@ -76,6 +111,11 @@ export const useCommandAutocomplete = ({
             uniqueValueOptions,
             historyOptions,
             allValuesColumns,
+            recentFiles,
+            folderContents: openTargetFolderPath
+                ? folderContentsByPath[openTargetFolderPath]
+                : undefined,
+            currentFilePath,
         };
 
         switch (context.category) {
@@ -83,6 +123,8 @@ export const useCommandAutocomplete = ({
                 return getHistoryAutocomplete(params);
             case 'filter':
                 return getFilterAutocomplete(params);
+            case 'open':
+                return getOpenAutocomplete(params);
             case 'variables':
                 return getVariablesAutocomplete(params);
             case 'blank':
@@ -93,8 +135,12 @@ export const useCommandAutocomplete = ({
         allColumnNames,
         columnTypes,
         context,
+        currentFilePath,
+        folderContentsByPath,
         historyOptions,
         metadata,
+        openTargetFolderPath,
+        recentFiles,
         uniqueValueOptions,
         allValuesColumns,
     ]);
@@ -235,6 +281,77 @@ export const useCommandAutocomplete = ({
         allValuesLoaded,
     ]);
 
+    useEffect(() => {
+        if (
+            context.category !== 'open' ||
+            !openTargetFolderPath ||
+            loadedFoldersRef.current.has(openTargetFolderPath) ||
+            inFlightFoldersRef.current.has(openTargetFolderPath)
+        ) {
+            return undefined;
+        }
+
+        let cancelled = false;
+        const inFlightFolders = inFlightFoldersRef.current;
+        const loadedFolders = loadedFoldersRef.current;
+        const { getFolderFiles } = apiService;
+
+        const timerId = setTimeout(() => {
+            if (cancelled || loadedFolders.has(openTargetFolderPath)) {
+                return;
+            }
+
+            inFlightFolders.add(openTargetFolderPath);
+            setLoadingFolderPath(openTargetFolderPath);
+
+            const loadFolderFiles = async () => {
+                try {
+                    const contents = await getFolderFiles(openTargetFolderPath);
+                    if (!cancelled) {
+                        loadedFolders.add(openTargetFolderPath);
+                        setFolderContentsByPath((prev) => ({
+                            ...prev,
+                            [openTargetFolderPath]: contents ?? {
+                                folderPath: openTargetFolderPath,
+                                parentPath: null,
+                                folders: [],
+                                files: [],
+                            },
+                        }));
+                    }
+                } catch (_error) {
+                    if (!cancelled) {
+                        loadedFolders.add(openTargetFolderPath);
+                        setFolderContentsByPath((prev) => ({
+                            ...prev,
+                            [openTargetFolderPath]: {
+                                folderPath: openTargetFolderPath,
+                                parentPath: null,
+                                folders: [],
+                                files: [],
+                            },
+                        }));
+                    }
+                } finally {
+                    inFlightFolders.delete(openTargetFolderPath);
+                    if (!cancelled) {
+                        setLoadingFolderPath((prev) =>
+                            prev === openTargetFolderPath ? null : prev,
+                        );
+                    }
+                }
+            };
+
+            loadFolderFiles().catch(() => undefined);
+        }, FOLDER_AUTOCOMPLETE_DEBOUNCE_MS);
+
+        return () => {
+            cancelled = true;
+            clearTimeout(timerId);
+            inFlightFolders.delete(openTargetFolderPath);
+        };
+    }, [apiService, context.category, openTargetFolderPath]);
+
     return {
         commandAutocomplete,
         isAutocompleteLoading: Boolean(
@@ -242,7 +359,11 @@ export const useCommandAutocomplete = ({
                 uniqueValueOptions[commandAutocomplete.loadingColumnId] ===
                     undefined) ||
             (loadingValueColumnId &&
-                uniqueValueOptions[loadingValueColumnId] === undefined),
+                uniqueValueOptions[loadingValueColumnId] === undefined) ||
+            (context.category === 'open' &&
+                Boolean(openTargetFolderPath) &&
+                loadingFolderPath === openTargetFolderPath &&
+                folderContentsByPath[openTargetFolderPath] === undefined),
         ),
         resolvedCategory: context.category,
     };

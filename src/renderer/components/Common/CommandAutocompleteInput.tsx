@@ -13,9 +13,11 @@ import type { SxProps, Theme } from '@mui/material/styles';
 import type {
     CommandAutocompleteCategory,
     DatasetJsonMetadata,
+    IRecentFile,
     ISettings,
     UniqueValuesApi,
     FilterValueOptions,
+    OpenFileOptions,
     ColumnType,
 } from '@interfaces/common';
 import { useCommandAutocomplete } from '@components/hooks/useCommandAutocomplete';
@@ -37,6 +39,24 @@ const styles = {
     variableValue: {
         alignItems: 'center',
     },
+    groupHeaderLi: {
+        pointerEvents: 'none',
+        opacity: 1,
+        backgroundColor: 'action.hover',
+        py: 0.5,
+        '&.MuiAutocomplete-option[aria-disabled="true"]': {
+            pointerEvents: 'none',
+            opacity: 1,
+        },
+    },
+    groupHeaderText: {
+        fontWeight: 600,
+        letterSpacing: 0.5,
+    },
+    fileOption: {
+        width: '100%',
+        minWidth: 0,
+    },
 };
 
 type CommandAutocompleteMode = 'command' | 'filter';
@@ -53,6 +73,8 @@ interface CommandAutocompleteInputProps {
     label: string;
     metadata?: DatasetJsonMetadata;
     historyOptions?: string[];
+    recentFiles?: IRecentFile[];
+    currentFilePath?: string;
     category?: CommandAutocompleteCategory;
     mode?: CommandAutocompleteMode;
     onSubmit?: () => void;
@@ -78,11 +100,28 @@ interface CommandAutocompleteInputProps {
     inputRef?: React.RefObject<HTMLInputElement>;
 }
 
+type AutocompleteOption =
+    | string
+    | FilterValueOptions[number]
+    | OpenFileOptions[number];
+
+const isOpenFileOption = (
+    option: unknown,
+): option is OpenFileOptions[number] => {
+    return (
+        typeof option === 'object' &&
+        option !== null &&
+        'filename' in option &&
+        'folder' in option &&
+        'type' in option
+    );
+};
+
 const handleRenderOption = (
     props: React.HTMLAttributes<HTMLLIElement> & {
         key: React.Key;
     },
-    option: string | React.ReactNode | FilterValueOptions[number],
+    option: string | React.ReactNode | AutocompleteOption,
     _state,
     _ownerState,
 ): string | React.ReactNode => {
@@ -111,6 +150,83 @@ const handleRenderOption = (
                 <Typography variant="caption" color="primary">
                     Press Tab to show all values (max 1000)
                 </Typography>
+            </Box>
+        );
+    }
+    if (isOpenFileOption(option)) {
+        if (option.type === 'header') {
+            return (
+                <Box
+                    key={key}
+                    component="li"
+                    {...optionProps}
+                    aria-disabled
+                    onMouseDown={(event: React.MouseEvent<HTMLLIElement>) => {
+                        event.preventDefault();
+                    }}
+                    onClick={(event: React.MouseEvent<HTMLLIElement>) => {
+                        event.preventDefault();
+                    }}
+                    sx={styles.groupHeaderLi}
+                >
+                    <Typography
+                        variant="caption"
+                        color="primary"
+                        sx={styles.groupHeaderText}
+                    >
+                        {option.filename}
+                    </Typography>
+                </Box>
+            );
+        }
+        if (option.type === 'folder') {
+            return (
+                <Box key={key} component="li" {...optionProps}>
+                    <Stack sx={styles.fileOption}>
+                        <Stack
+                            direction="row"
+                            spacing={1}
+                            sx={styles.variableValue}
+                        >
+                            <Typography variant="body2" noWrap>
+                                {option.filename}
+                            </Typography>
+                            <Chip
+                                label="folder"
+                                size="small"
+                                color="default"
+                                sx={styles.chip}
+                            />
+                        </Stack>
+                        {option.folder && (
+                            <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                noWrap
+                            >
+                                {option.folder}
+                            </Typography>
+                        )}
+                    </Stack>
+                </Box>
+            );
+        }
+        return (
+            <Box key={key} component="li" {...optionProps}>
+                <Stack sx={styles.fileOption}>
+                    <Typography variant="body2" noWrap>
+                        {option.filename}
+                    </Typography>
+                    {option.folder && (
+                        <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            noWrap
+                        >
+                            {option.folder}
+                        </Typography>
+                    )}
+                </Stack>
             </Box>
         );
     }
@@ -178,6 +294,8 @@ const CommandAutocompleteInput: React.FC<CommandAutocompleteInputProps> = ({
     autoFocus = false,
     metadata = undefined,
     historyOptions = [],
+    recentFiles = [],
+    currentFilePath = undefined,
     category = undefined,
     onSubmit = undefined,
     onEscape = undefined,
@@ -207,6 +325,8 @@ const CommandAutocompleteInput: React.FC<CommandAutocompleteInputProps> = ({
             historyOptions,
             metadata,
             settings,
+            recentFiles,
+            currentFilePath,
         });
 
     const [autocompleteOpen, setAutocompleteOpen] = useState(false);
@@ -231,12 +351,19 @@ const CommandAutocompleteInput: React.FC<CommandAutocompleteInputProps> = ({
                 }
             }
             return Boolean(
-                commandAutocomplete &&
-                (commandAutocomplete.options.length > 0 ||
-                    commandAutocomplete.loadingColumnId),
+                (commandAutocomplete &&
+                    (commandAutocomplete.options.length > 0 ||
+                        commandAutocomplete.loadingColumnId)) ||
+                (resolvedCategory === 'open' && isAutocompleteLoading),
             );
         });
-    }, [commandAutocomplete, mode, isInitialInput]);
+    }, [
+        commandAutocomplete,
+        mode,
+        isInitialInput,
+        resolvedCategory,
+        isAutocompleteLoading,
+    ]);
 
     const handleOpen = useCallback(
         (event: React.SyntheticEvent) => {
@@ -430,6 +557,29 @@ const CommandAutocompleteInput: React.FC<CommandAutocompleteInputProps> = ({
                         'value' in option
                       ? option.value
                       : String(option)
+            }
+            getOptionKey={(option) => {
+                if (typeof option === 'string') {
+                    return option;
+                }
+                if (
+                    typeof option === 'object' &&
+                    option !== null &&
+                    'value' in option
+                ) {
+                    const groupPrefix =
+                        'group' in option && option.group
+                            ? `${option.group}:`
+                            : '';
+                    return `${option.type}:${groupPrefix}${option.value}`;
+                }
+                return String(option);
+            }}
+            getOptionDisabled={(option) =>
+                typeof option === 'object' &&
+                option !== null &&
+                'type' in option &&
+                option.type === 'header'
             }
             renderOption={handleRenderOption}
             onClose={() => {

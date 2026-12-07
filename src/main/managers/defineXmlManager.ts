@@ -16,7 +16,7 @@ import {
     SaveDefineHtmlResult,
 } from '@interfaces/common';
 import openFile from '@/main/openFile';
-import saveUsingStylesheet from '@/main/managers/saveUsingStylesheet';
+import saveUsingStylesheet from '@/main/utils/saveUsingStylesheet';
 
 const getHash = (str: string): string => {
     const timestamp = Date.now();
