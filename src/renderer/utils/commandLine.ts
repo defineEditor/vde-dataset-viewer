@@ -11,7 +11,9 @@ type DatasetCommandAction =
     | { type: 'setMask'; columns: string[] }
     | { type: 'openVariableInfo'; columnId: string }
     | { type: 'setFilter'; filter: BasicFilter }
-    | { type: 'setGoTo'; row?: number; column?: string };
+    | { type: 'setGoTo'; row?: number; column?: string }
+    | { type: 'validate' }
+    | { type: 'openDataset'; filePath: string };
 
 type DatasetCommandResultOk = { ok: true; actions: DatasetCommandAction[] };
 
@@ -59,6 +61,7 @@ const COMMAND_ALIASES: Record<string, string> = {
     idadd: 'idadd',
     idrm: 'idrm',
     info: 'info',
+    open: 'open',
     r: 'reset',
     reset: 'reset',
     sha: 'showadd',
@@ -70,6 +73,8 @@ const COMMAND_ALIASES: Record<string, string> = {
     sort: 'sort',
     sortadd: 'sortadd',
     sortrm: 'sortrm',
+    val: 'validate',
+    validate: 'validate',
 };
 
 const SORT_DIRECTIONS = new Set(['asc', 'desc']);
@@ -106,6 +111,10 @@ const splitCommandLine = (value: string): string[] => {
     let isEscaped = false;
 
     const isRegexStart = (index: number): boolean => {
+        const trimmedCurrent = currentCommand.trimStart().toLowerCase();
+        if (trimmedCurrent === 'open' || /^open\s/.test(trimmedCurrent)) {
+            return false;
+        }
         const previousCharacter = value.slice(0, index).trimEnd().slice(-1);
         return previousCharacter === '' || /\s|;/.test(previousCharacter);
     };
@@ -852,6 +861,28 @@ const parseSingleDatasetCommand = ({
             }
             return parseGoTarget(metadata, rest);
         }
+        case 'validate': {
+            if (restParts.length > 0) {
+                return {
+                    ok: false,
+                    error: 'Validate does not accept any arguments.',
+                };
+            }
+            return { ok: true, actions: [{ type: 'validate' }] };
+        }
+        case 'open': {
+            const filePath = stripWrappingQuotes(rest.trim());
+            if (filePath === '') {
+                return {
+                    ok: false,
+                    error: 'Open command requires a dataset path.',
+                };
+            }
+            return {
+                ok: true,
+                actions: [{ type: 'openDataset', filePath }],
+            };
+        }
         default:
             return { ok: false, error: `Unknown command: ${rawCommand}` };
     }
@@ -888,6 +919,8 @@ const applyActionToState = (
             return { ...state, currentFilter: action.filter };
         case 'openVariableInfo':
         case 'setGoTo':
+        case 'validate':
+        case 'openDataset':
             return state;
         default:
             return state;

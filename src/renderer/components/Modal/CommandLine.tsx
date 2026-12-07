@@ -10,20 +10,23 @@ import AppContext from '@utils/AppContext';
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import {
     closeModal,
+    openDataset,
     openModal,
+    openSnackbar,
     setDatasetIdColumns,
     setDatasetSorting,
     setMask,
     setGoTo,
 } from '@redux/slices/ui';
 import { addRecentCommand, resetFilter, setFilter } from '@redux/slices/data';
-import { IMask, IUiModal } from '@interfaces/common';
+import { IMask, InputFileExtension, IUiModal } from '@interfaces/common';
 import { modals } from '@/misc/constants';
 import { parseDatasetCommand } from '@utils/commandLine';
 import { getCommandHelperText } from '@components/hooks/useCommandAutocomplete';
 import CommandAutocompleteInput from '@components/Common/CommandAutocompleteInput';
 import ModalTitle from '@components/Modal/ModalTitle';
 import getColumnTypes from '@utils/getColumnTypes';
+import handleOpenDataset from '@utils/handleOpenDataset';
 
 const styles = {
     dialog: {
@@ -70,6 +73,20 @@ const CommandLine: React.FC<IUiModal> = () => {
     const recentCommands = useAppSelector(
         (state) => state.data.filterData.recentCommands,
     );
+    const recentFiles = useAppSelector((state) => state.data.recentFiles);
+    const loadedRecords = useAppSelector((state) => state.data.loadedRecords);
+    const validatorInfo = useAppSelector((state) => state.data.validator.info);
+    const validatorConfig = useAppSelector(
+        (state) => state.data.validator.configuration,
+    );
+    const validationId = `modal-${currentFileId}`;
+    const validationStatus = useAppSelector(
+        (state) => state.ui.validation[validationId]?.status || 'not started',
+    );
+
+    const currentFile = apiService.getOpenedFiles?.(currentFileId)?.[0];
+    const currentFilePath =
+        currentFile?.mode === 'local' ? currentFile.path : undefined;
 
     const metadata = apiService.getOpenedFileMetadata(currentFileId);
     const allColumnNames = useMemo(
@@ -223,6 +240,101 @@ const CommandLine: React.FC<IUiModal> = () => {
                         }),
                     );
                     break;
+                case 'validate': {
+                    if (!validatorInfo.version) {
+                        dispatch(
+                            openSnackbar({
+                                type: 'error',
+                                message: 'Validator is not configured.',
+                            }),
+                        );
+                        break;
+                    }
+                    if (!validatorConfig.standard || !validatorConfig.version) {
+                        dispatch(
+                            openSnackbar({
+                                type: 'error',
+                                message:
+                                    'No previous validator settings found. Please configure validation first.',
+                            }),
+                        );
+                        break;
+                    }
+                    if (validationStatus === 'validating') {
+                        dispatch(
+                            openSnackbar({
+                                type: 'info',
+                                message: 'Validation is already in progress.',
+                            }),
+                        );
+                        break;
+                    }
+                    if (!currentFile || currentFile.mode !== 'local') {
+                        dispatch(
+                            openSnackbar({
+                                type: 'error',
+                                message:
+                                    'Validation is only available for local datasets.',
+                            }),
+                        );
+                        break;
+                    }
+                    const extension = currentFile.path
+                        .split('.')
+                        .pop() as InputFileExtension;
+                    apiService.startValidation({
+                        files: [
+                            {
+                                filePath: currentFile.path,
+                                fileName: `${currentFile.name.toLowerCase()}.${extension}`,
+                                extension,
+                            },
+                        ],
+                        configuration: validatorConfig,
+                        settings,
+                        validationId,
+                    });
+                    dispatch(
+                        openSnackbar({
+                            type: 'info',
+                            message: 'Validation started',
+                        }),
+                    );
+                    break;
+                }
+                case 'openDataset': {
+                    if (currentFile?.path === action.filePath) {
+                        break;
+                    }
+                    const openedFile = apiService
+                        .getOpenedFiles?.()
+                        ?.find(
+                            (file) =>
+                                file.mode === 'local' &&
+                                !file.compareId &&
+                                file.path === action.filePath &&
+                                Object.prototype.hasOwnProperty.call(
+                                    loadedRecords,
+                                    file.fileId,
+                                ),
+                        );
+                    if (openedFile) {
+                        dispatch(
+                            openDataset({
+                                fileId: openedFile.fileId,
+                                currentFileId,
+                            }),
+                        );
+                    } else {
+                        handleOpenDataset(
+                            action.filePath,
+                            currentFileId,
+                            dispatch,
+                            apiService,
+                        );
+                    }
+                    break;
+                }
                 default:
                     break;
             }
@@ -231,7 +343,9 @@ const CommandLine: React.FC<IUiModal> = () => {
         handleClose();
     }, [
         allColumnNames,
+        apiService,
         command,
+        currentFile,
         currentFilter,
         currentFileId,
         currentIdColumns,
@@ -241,7 +355,13 @@ const CommandLine: React.FC<IUiModal> = () => {
         dispatch,
         handleClose,
         lastFilterOptions,
+        loadedRecords,
         metadata,
+        settings,
+        validationId,
+        validationStatus,
+        validatorConfig,
+        validatorInfo.version,
     ]);
 
     if (!metadata) {
@@ -271,7 +391,7 @@ const CommandLine: React.FC<IUiModal> = () => {
                     placeholder="id USUBJID; idadd AVISIT; sort /A.*/ desc"
                     helperText={
                         helperText.text ||
-                        'Commands: id<add|rm>, sort<add|rm>, show<add>, hide<add>, filter<add>, info, go, reset. Separate multiple commands with ;'
+                        'Commands: id<add|rm>, sort<add|rm>, show<add>, hide<add>, filter<add>, info, go, open, validate, reset. Separate multiple commands with ;'
                     }
                     error={helperText.isError}
                     autoFocus
@@ -283,6 +403,8 @@ const CommandLine: React.FC<IUiModal> = () => {
                     columnTypes={columnTypes}
                     metadata={metadata}
                     currentFileId={currentFileId}
+                    recentFiles={recentFiles}
+                    currentFilePath={currentFilePath}
                     apiService={apiService}
                     settings={settings}
                 />

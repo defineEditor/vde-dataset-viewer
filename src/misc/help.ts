@@ -25,6 +25,8 @@ Use the command line to update IDs, sorting, visible columns, filters, and navig
 - **filter | f [expression]** replaces the current filter.
 - **filteradd | fa [expression]** appends a filter with AND.
 - **go [row] | [column] | [row:column] | [column:row]** go to a specific row, column, or cell.
+- **open [path]** opens a dataset using path.
+- **validate | val** starts validation of the current dataset using recent validator settings.
 - **reset | r** clears masks, filters, ID columns, and sorting.
 
 #### Selectors

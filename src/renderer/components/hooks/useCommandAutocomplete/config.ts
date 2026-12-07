@@ -20,6 +20,9 @@ const COMMAND_SYNTAX = {
     filter: 'filter|f [expression] - replace current filter',
     filteradd: 'filteradd|fa [expression] - append filter with AND',
     go: 'go [row] | [column] | [row:column] | [column:row]',
+    open: 'open [path] - open a recent, same-folder, or direct-path dataset',
+    validate:
+        'validate|val - start validation of current dataset with last used settings',
     reset: 'reset|r - clear masks, filters, id columns, and sorting',
     selectors:
         'Selectors for multi-column commands: exact names, /regex/, COL+, COL-',
@@ -58,6 +61,7 @@ export const COMMAND_ALIASES: Record<string, string> = {
     idrm: 'idrm',
     idr: 'idrm',
     info: 'info',
+    open: 'open',
     r: 'reset',
     reset: 'reset',
     sha: 'showadd',
@@ -69,6 +73,8 @@ export const COMMAND_ALIASES: Record<string, string> = {
     sort: 'sort',
     sortadd: 'sortadd',
     sortrm: 'sortrm',
+    val: 'validate',
+    validate: 'validate',
 };
 
 const COMMAND_CATEGORIES: Record<string, CommandAutocompleteCategory> = {
@@ -86,6 +92,8 @@ const COMMAND_CATEGORIES: Record<string, CommandAutocompleteCategory> = {
     go: 'variables',
     filter: 'filter',
     filteradd: 'filter',
+    open: 'open',
+    validate: 'blank',
     reset: 'blank',
 };
 
