@@ -331,6 +331,9 @@ app.whenReady()
         );
         ipcMain.handle('store:save', storeManager.save);
         ipcMain.handle('store:load', storeManager.load);
+        ipcMain.handle('store:loadReports', storeManager.loadReports);
+        ipcMain.handle('store:saveReport', storeManager.saveReport);
+        ipcMain.handle('store:removeReport', storeManager.removeReport);
         ipcMain.handle('main:openFileDialog', fileManager.openFileDialog);
         ipcMain.handle(
             'main:openDirectoryDialog',

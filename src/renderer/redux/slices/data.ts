@@ -223,6 +223,13 @@ export const dataSlice = createSlice({
                 [action.payload.id]: action.payload,
             };
         },
+        setValidationReports: (
+            state,
+            action: PayloadAction<{ [id: string]: ValidationRunReport }>,
+        ) => {
+            state.validator.reports = action.payload;
+            state.validator.reportsLoaded = true;
+        },
         removeValidationReport: (
             state,
             action: PayloadAction<{ id: string }>,
@@ -374,6 +381,7 @@ export const {
     setValidatorData,
     resetValidatorInfo,
     addValidationReport,
+    setValidationReports,
     removeValidationReport,
     setReport,
     setReportFilter,

@@ -9,10 +9,15 @@ import {
     MainTask,
     ParsedValidationReport,
     ValidationReportCompare,
+    ValidationRunReport,
 } from '@interfaces/common';
 import store from '@redux/store';
 import { mainTaskTypes } from '@/misc/constants';
-import { addValidationReport, setValidatorData } from '@redux/slices/data';
+import {
+    addValidationReport,
+    setValidationReports,
+    setValidatorData,
+} from '@redux/slices/data';
 import { updateValidation, openSnackbar } from '@redux/slices/ui';
 
 // Minimal interface for ApiService context
@@ -20,6 +25,10 @@ interface ApiServiceContext {
     startTask: (task: MainTask) => Promise<boolean | { error: string }>;
     subscribeToTaskProgress: (callback: (info: TaskProgress) => void) => void;
     cleanTaskProgressListeners: () => void;
+    loadValidationReports?: () => Promise<{
+        [id: string]: ValidationRunReport;
+    }>;
+    saveValidationReport?: (report: ValidationRunReport) => Promise<void>;
 }
 
 // Validation functions
@@ -204,6 +213,15 @@ export const startValidation = async (
                         typeof info.result === 'object' &&
                         'date' in info.result
                     ) {
+                        // Ensure previous reports are loaded before comparing
+                        if (
+                            !store.getState().data.validator.reportsLoaded &&
+                            context.loadValidationReports
+                        ) {
+                            const loadedReports =
+                                await context.loadValidationReports();
+                            store.dispatch(setValidationReports(loadedReports));
+                        }
                         // First we need to compare with the previous reports
                         const allReports = Object.values(
                             store.getState().data.validator.reports,
@@ -242,6 +260,9 @@ export const startValidation = async (
                                 newReport.summary.changes =
                                     reportCompare.counts;
                             }
+                        }
+                        if (context.saveValidationReport) {
+                            await context.saveValidationReport(newReport);
                         }
                         store.dispatch(addValidationReport(newReport));
                         // Open a snackbar to inform user

@@ -36,6 +36,7 @@ import {
     setShowIssues,
 } from '@redux/slices/ui';
 import ValidationProgress from '@components/Modal/Validator/ValidationProgress';
+import useLoadValidationReports from '@renderer/hooks/useLoadValidationReports';
 
 const styles = {
     dialog: {
@@ -154,6 +155,8 @@ const Validator: React.FC<IUiModal> = (props: IUiModal) => {
     const currentReportId = useAppSelector(
         (state) => state.ui.validationPage.currentReportId,
     );
+
+    useLoadValidationReports(Boolean(currentReportId));
 
     const validationReport = useAppSelector(
         (state) => state.data.validator.reports[currentReportId || ''] || null,

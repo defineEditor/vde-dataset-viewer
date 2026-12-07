@@ -15,6 +15,7 @@ import {
     TaskProgress,
     ParsedValidationReport,
     ValidationReportCompare,
+    ValidationRunReport,
     NewWindowProps,
     DefineFileInfo,
     DefineXmlContent,
@@ -86,6 +87,9 @@ export interface ElectronApi {
     ) => Promise<IFetchResponse>;
     saveLocalStore: (localStore: ILocalStore) => void;
     loadLocalStore: () => Promise<ILocalStore>;
+    loadValidationReports: () => Promise<{ [id: string]: ValidationRunReport }>;
+    saveValidationReport: (report: ValidationRunReport) => Promise<void>;
+    removeValidationReport: (reportId: string) => Promise<void>;
     onSaveStore: (callback: () => Promise<void>) => void;
     onSnackbarMessage: (callback: (data: IUiSnackbar) => void) => void;
     onFileOpen: (

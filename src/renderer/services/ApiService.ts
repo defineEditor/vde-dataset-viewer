@@ -22,6 +22,7 @@ import {
     ApiOpenedFileWithMetadata,
     ParsedValidationReport,
     ValidationReportCompare,
+    ValidationRunReport,
     NewWindowProps,
     FileInfo,
     FolderContents,
@@ -61,6 +62,10 @@ class ApiService {
     private openedDefines: DefineFileInfo[] = [];
 
     private openedDefineContents: { [fileId: string]: DefineXmlContent } = {};
+
+    private loadingValidationReportsPromise: Promise<{
+        [id: string]: ValidationRunReport;
+    }> | null = null;
 
     // Open file
     public openFile = async ({
@@ -1062,6 +1067,29 @@ class ApiService {
         fileNameComp: string,
     ): Promise<ValidationReportCompare | null> => {
         return compareValidationReports(fileNameBase, fileNameComp);
+    };
+
+    public loadValidationReports = async (): Promise<{
+        [id: string]: ValidationRunReport;
+    }> => {
+        if (!this.loadingValidationReportsPromise) {
+            this.loadingValidationReportsPromise = window.electron
+                .loadValidationReports()
+                .finally(() => {
+                    this.loadingValidationReportsPromise = null;
+                });
+        }
+        return this.loadingValidationReportsPromise;
+    };
+
+    public saveValidationReport = async (
+        report: ValidationRunReport,
+    ): Promise<void> => {
+        await window.electron.saveValidationReport(report);
+    };
+
+    public removeValidationReport = async (reportId: string): Promise<void> => {
+        await window.electron.removeValidationReport(reportId);
     };
 
     // Misc
