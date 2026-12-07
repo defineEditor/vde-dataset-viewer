@@ -8,7 +8,6 @@ import FilterIcon from '@mui/icons-material/FilterAlt';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import VisibilityIcon from '@mui/icons-material/Visibility';
-import FactCheckIcon from '@mui/icons-material/FactCheck';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
 import DeveloperBoardIcon from '@mui/icons-material/DeveloperBoard';
@@ -33,6 +32,7 @@ import { modals, paths } from '@/misc/constants';
 import DatasetSearch, {
     DatasetSearchHandle,
 } from '@components/DatasetView/DatasetSearch';
+import ValidationProgressIcon from '@components/Common/ValidationProgressIcon';
 
 const styles = {
     main: {
@@ -476,14 +476,15 @@ const Header: React.FC = () => {
                             pathname !== paths.VIEWFILE || !validatorVersion
                         }
                     >
-                        <FactCheckIcon
-                            sx={{
-                                color: validatorVersion
+                        <ValidationProgressIcon
+                            validationId={`modal-${currentFileId}`}
+                            idleColor={
+                                validatorVersion
                                     ? showIssues
                                         ? 'primary.main'
                                         : 'grey.600'
-                                    : 'grey.500',
-                            }}
+                                    : 'grey.500'
+                            }
                         />
                     </IconButton>
                 </Tooltip>
