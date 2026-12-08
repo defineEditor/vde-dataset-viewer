@@ -225,6 +225,9 @@
             }
         ],
         "mac": {
+            "files": [
+                "!node_modules/js-stream-statdata/prebuilds/!(darwin-${arch}){,/**/*}"
+            ],
             "target": {
                 "target": "default",
                 "arch": [
@@ -262,6 +265,9 @@
             "artifactName": "${productName}.${version}.${ext}"
         },
         "win": {
+            "files": [
+                "!node_modules/js-stream-statdata/prebuilds/!(win32-${arch}){,/**/*}"
+            ],
             "target": [
                 "nsis",
                 "portable"
@@ -273,6 +279,9 @@
             }
         },
         "linux": {
+            "files": [
+                "!node_modules/js-stream-statdata/prebuilds/!(linux-${arch}){,/**/*}"
+            ],
             "target": [
                 "AppImage"
             ],

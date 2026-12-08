@@ -1,3 +1,42 @@
+# 0.8.0
+### Improvements
+- Show validation progress in the toolbar/viewbar [#220](https://github.com/defineEditor/vde-dataset-viewer/issues/220)
+- Allow saving define.xml as HTML [#212](https://github.com/defineEditor/vde-dataset-viewer/issues/212)
+- Add history of opened define.xmls [#210](https://github.com/defineEditor/vde-dataset-viewer/issues/210)
+- Improve Define Search [#209](https://github.com/defineEditor/vde-dataset-viewer/issues/209)
+- Allow lowercase operators for easier filtering [#207](https://github.com/defineEditor/vde-dataset-viewer/issues/207)
+- Show number of filtered records [#206](https://github.com/defineEditor/vde-dataset-viewer/issues/206)
+- Add animation preview [#202](https://github.com/defineEditor/vde-dataset-viewer/issues/202)
+- Improve scroll functionality [#196](https://github.com/defineEditor/vde-dataset-viewer/issues/196)
+- Group comparison [#194](https://github.com/defineEditor/vde-dataset-viewer/issues/194)
+- One side view in comparison [#193](https://github.com/defineEditor/vde-dataset-viewer/issues/193)
+- Add hover over with basic column information [#187](https://github.com/defineEditor/vde-dataset-viewer/issues/187)
+- Add a command to drop id and sort variables [#177](https://github.com/defineEditor/vde-dataset-viewer/issues/177)
+- Ability to compare between variables in filters [#176](https://github.com/defineEditor/vde-dataset-viewer/issues/176)
+- Repurpose Dataset Sidebar view [#146](https://github.com/defineEditor/vde-dataset-viewer/issues/146)
+- Add find in dataset functionality [#140](https://github.com/defineEditor/vde-dataset-viewer/issues/140)
+- Add Help modals [#131](https://github.com/defineEditor/vde-dataset-viewer/issues/131)
+- Add open command [#129](https://github.com/defineEditor/vde-dataset-viewer/issues/129)
+- Add validate command [#128](https://github.com/defineEditor/vde-dataset-viewer/issues/128)
+- Add Rdata support [#114](https://github.com/defineEditor/vde-dataset-viewer/issues/114)
+
+### Fixes
+- Clicking on column header does not select all values [#217](https://github.com/defineEditor/vde-dataset-viewer/issues/217)
+- Negative time values are not shown correctly [#205](https://github.com/defineEditor/vde-dataset-viewer/issues/205)
+- Datetime variables with milliseconds not filtering properly [#204](https://github.com/defineEditor/vde-dataset-viewer/issues/204)
+- Theme switching not consistent when splitting windows [#203](https://github.com/defineEditor/vde-dataset-viewer/issues/203)
+- Cannot validate DJSC datasets [#197](https://github.com/defineEditor/vde-dataset-viewer/issues/197)
+- Open file dialogs opens in background [#192](https://github.com/defineEditor/vde-dataset-viewer/issues/192)
+- Supplemental documents in Define-XML sidebar are not opening [#190](https://github.com/defineEditor/vde-dataset-viewer/issues/190)
+- Incorrect filtering from context menu by empty date value [#180](https://github.com/defineEditor/vde-dataset-viewer/issues/180)
+- Incorrect number of total records in case a filter is applied [#175](https://github.com/defineEditor/vde-dataset-viewer/issues/175)
+
+### Technical Changes
+- Improve DatasetView component [#195](https://github.com/defineEditor/vde-dataset-viewer/issues/195)
+- Update to Tanstack Table 9 [#191](https://github.com/defineEditor/vde-dataset-viewer/issues/191)
+- Update imports [#185](https://github.com/defineEditor/vde-dataset-viewer/issues/185)
+- Keep reports metadata in a separate file [#167](https://github.com/defineEditor/vde-dataset-viewer/issues/167)
+
 # 0.7.0
 ### Improvements
 * Add color themes and dark mode [#124](https://github.com/defineEditor/vde-dataset-viewer/issues/124)
