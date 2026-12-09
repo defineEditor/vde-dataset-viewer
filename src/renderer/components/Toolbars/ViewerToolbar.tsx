@@ -237,13 +237,13 @@ const Header: React.FC = () => {
                         handleOpenClick();
                         break;
                     case 'F':
-                        handleSearchOpen();
+                        handleFilterClick();
                         break;
                     case 'f':
                         if (event.altKey) {
                             handleFilterReset();
                         } else {
-                            handleFilterClick();
+                            handleSearchOpen();
                         }
                         break;
                     case 'i':
@@ -269,6 +269,14 @@ const Header: React.FC = () => {
                         break;
                     case '`':
                         handleToggleSidebar();
+                        break;
+                    default:
+                        break;
+                }
+            } else if (event.altKey && !isModalOpen) {
+                switch (event.key) {
+                    case 'f':
+                        handleFilterClick();
                         break;
                     default:
                         break;
