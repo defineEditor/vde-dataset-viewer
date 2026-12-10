@@ -1,5 +1,5 @@
 import React, { useCallback, useContext } from 'react';
-import { Tooltip, IconButton, Stack } from '@mui/material';
+import { Tooltip, IconButton, Stack, Divider } from '@mui/material';
 import ZoomInMapIcon from '@mui/icons-material/ZoomInMap';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness6Icon from '@mui/icons-material/Brightness6';
@@ -8,8 +8,10 @@ import ViewCompact from '@mui/icons-material/ViewCompact';
 import ViewCozy from '@mui/icons-material/ViewCozy';
 import SaveIcon from '@mui/icons-material/Save';
 import PaletteIcon from '@mui/icons-material/Palette';
+import BuildCircleIcon from '@mui/icons-material/BuildCircle';
+import DeveloperBoardIcon from '@mui/icons-material/DeveloperBoard';
 import store from '@redux/store';
-import { setZoomLevel } from '@redux/slices/ui';
+import { setZoomLevel, openModal } from '@redux/slices/ui';
 import {
     setSettings,
     toggleColorMode,
@@ -18,7 +20,7 @@ import {
 import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import { dehydrateState } from '@redux/stateUtils';
 import AppContext from '@utils/AppContext';
-import { themePalettes } from '@/misc/constants';
+import { themePalettes, modals } from '@/misc/constants';
 import { ThemePalette } from '@interfaces/theme';
 
 const styles = {
@@ -35,7 +37,6 @@ const styles = {
 const ToolbarActions: React.FC = () => {
     const dispatch = useAppDispatch();
     const { apiService } = useContext(AppContext);
-    const isDevelopment = apiService?.isDevelopment?.() ?? false;
     const currentZoomLevel = useAppSelector((state) => state.ui.zoomLevel);
     const colorMode = useAppSelector((state) => state.settings.other.colorMode);
     const themePalette = useAppSelector(
@@ -44,6 +45,7 @@ const ToolbarActions: React.FC = () => {
     const compactMode = useAppSelector(
         (state) => state.settings.other.compactMode,
     );
+    const isDebugMode = useAppSelector((state) => state.settings.viewer.debug);
 
     const themeKeys = Object.keys(themePalettes) as ThemePalette[];
     const currentThemeIndex = themeKeys.indexOf(themePalette);
@@ -71,11 +73,19 @@ const ToolbarActions: React.FC = () => {
         dispatch(toggleColorMode());
     }, [dispatch]);
 
+    const handleOpenDevTools = useCallback(() => {
+        apiService?.openDevTools?.();
+    }, [apiService]);
+
+    const handleDeveloperClick = useCallback(() => {
+        dispatch(openModal({ type: modals.DEVELOPER, data: {} }));
+    }, [dispatch]);
+
     return (
         <Stack sx={styles.main} direction="row" spacing={1}>
-            {isDevelopment && (
+            {isDebugMode && (
                 <>
-                    <Tooltip title="Save" enterDelay={1000} placement="left">
+                    <Tooltip title="Save state" enterDelay={1000}>
                         <IconButton onClick={handleSave}>
                             <SaveIcon sx={styles.iconColor} />
                         </IconButton>
@@ -83,12 +93,30 @@ const ToolbarActions: React.FC = () => {
                     <Tooltip
                         title={`Switch theme to ${themePalettes[nextTheme]}`}
                         enterDelay={1000}
-                        placement="left"
                     >
                         <IconButton onClick={handleNextTheme}>
                             <PaletteIcon sx={styles.iconColor} />
                         </IconButton>
                     </Tooltip>
+                    <Tooltip title="Open Developer Tools" enterDelay={1000}>
+                        <IconButton onClick={handleOpenDevTools}>
+                            <BuildCircleIcon sx={styles.iconColor} />
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Developer Information" enterDelay={1000}>
+                        <IconButton
+                            onClick={handleDeveloperClick}
+                            id="developer"
+                            size="small"
+                        >
+                            <DeveloperBoardIcon
+                                sx={{
+                                    color: 'grey.600',
+                                }}
+                            />
+                        </IconButton>
+                    </Tooltip>
+                    <Divider orientation="vertical" flexItem />
                 </>
             )}
             {currentZoomLevel !== 0 && (

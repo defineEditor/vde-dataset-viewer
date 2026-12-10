@@ -1266,6 +1266,10 @@ class ApiService {
         const result = await window.electron.getDeveloperInfo();
         return result;
     };
+
+    public openDevTools = async (): Promise<void> => {
+        await window.electron.openDevTools();
+    };
 }
 
 export default ApiService;

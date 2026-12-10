@@ -10,7 +10,6 @@ import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined';
-import DeveloperBoardIcon from '@mui/icons-material/DeveloperBoard';
 import SortIcon from '@mui/icons-material/Sort';
 import SearchIcon from '@mui/icons-material/Search';
 import {
@@ -77,7 +76,6 @@ const Header: React.FC = () => {
 
     const isModalOpen = useAppSelector((state) => state.ui.modals?.length > 0);
 
-    const isDebugMode = useAppSelector((state) => state.settings.viewer.debug);
     const isSearchOpen = useAppSelector((state) => state.ui.viewer.searchOpen);
 
     const openFiles = apiService.getOpenedFiles(currentFileId);
@@ -146,10 +144,6 @@ const Header: React.FC = () => {
 
     const handleCommandLineClick = useCallback(() => {
         dispatch(openModal({ type: modals.COMMANDLINE, data: {} }));
-    }, [dispatch]);
-
-    const handleDeveloperClick = useCallback(() => {
-        dispatch(openModal({ type: modals.DEVELOPER, data: {} }));
     }, [dispatch]);
 
     const handleFilterClick = useCallback(() => {
@@ -525,22 +519,6 @@ const Header: React.FC = () => {
                         />
                     </IconButton>
                 </Tooltip>
-                {isDebugMode && (
-                    <Tooltip title="Developer" enterDelay={1000}>
-                        <IconButton
-                            onClick={handleDeveloperClick}
-                            id="developer"
-                            size="small"
-                            disabled={pathname !== paths.VIEWFILE}
-                        >
-                            <DeveloperBoardIcon
-                                sx={{
-                                    color: 'grey.600',
-                                }}
-                            />
-                        </IconButton>
-                    </Tooltip>
-                )}
             </Stack>
         </Stack>
     );

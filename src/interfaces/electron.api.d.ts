@@ -154,4 +154,5 @@ export interface ElectronApi {
     searchInPageNext: (searchTerm: string) => Promise<void>;
     searchInPagePrevious: (searchTerm: string) => Promise<void>;
     clearSearchResults: () => Promise<void>;
+    openDevTools: () => Promise<void>;
 }

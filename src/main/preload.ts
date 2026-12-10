@@ -281,6 +281,9 @@ const searchInPagePrevious: ElectronApi['searchInPagePrevious'] = (
 const clearSearchResults: ElectronApi['clearSearchResults'] = () =>
     ipcRenderer.invoke('main:clearSearchResults');
 
+const openDevTools: ElectronApi['openDevTools'] = () =>
+    ipcRenderer.invoke('main:openDevTools');
+
 contextBridge.exposeInMainWorld('electron', {
     openFile,
     writeToClipboard,
@@ -335,6 +338,7 @@ contextBridge.exposeInMainWorld('electron', {
     searchInPageNext,
     searchInPagePrevious,
     clearSearchResults,
+    openDevTools,
     ipcRenderer: {
         sendMessage(channel: Channels, args: unknown[]) {
             ipcRenderer.send(channel, args);

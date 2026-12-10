@@ -30,13 +30,11 @@ interface ViewerProps {
             HTMLInputElement | { name?: string; value: unknown }
         >,
     ) => void;
-    isDevelopment?: boolean;
 }
 
 export const Viewer: React.FC<ViewerProps> = ({
     settings,
     onSettingChange,
-    isDevelopment = false,
 }) => {
     const { apiService } = useContext(AppContext);
     const dispatch = useAppDispatch();
@@ -390,29 +388,22 @@ export const Viewer: React.FC<ViewerProps> = ({
                 onSelectDestination={handleSelectStylesheet}
                 onChange={onSettingChange}
             />
-            {(isDevelopment ||
-                settings.viewer.estimateWidthRows === 31415926 ||
-                settings.viewer.debug) && (
-                <>
-                    <Typography variant="h6">Developer Settings</Typography>
-                    <Stack spacing={0}>
-                        <FormControlLabel
-                            control={
-                                <Checkbox
-                                    checked={settings.viewer.debug}
-                                    onChange={onSettingChange}
-                                    name="viewer.debug"
-                                />
-                            }
-                            label="Enable Debug Mode"
+            <Typography variant="h6">Developer Settings</Typography>
+            <Stack spacing={0}>
+                <FormControlLabel
+                    control={
+                        <Checkbox
+                            checked={settings.viewer.debug}
+                            onChange={onSettingChange}
+                            name="viewer.debug"
                         />
-                        <Typography variant="caption" sx={styles.helperText}>
-                            When enabled, debug mode is active with more
-                            messages
-                        </Typography>
-                    </Stack>
-                </>
-            )}
+                    }
+                    label="Enable Debug Mode"
+                />
+                <Typography variant="caption" sx={styles.helperText}>
+                    When enabled, debug mode is active with more messages
+                </Typography>
+            </Stack>
         </Stack>
     );
 };
