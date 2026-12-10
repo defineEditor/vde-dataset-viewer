@@ -153,11 +153,13 @@ class FileManager {
             };
         }
 
-        // Get last modified time
+        // Get last modified time and file size
         let lastModified = 0;
+        let size = 0;
         try {
             const stats = fs.statSync(newFile.path);
             lastModified = stats.mtime.getTime();
+            size = stats.size;
         } catch (error) {
             return {
                 fileId: '',
@@ -283,7 +285,7 @@ class FileManager {
             );
         }
 
-        return { fileId, type, path: newFile.path, lastModified };
+        return { fileId, type, path: newFile.path, lastModified, size };
     };
 
     private createLockFile = async (filePath: string): Promise<string> => {

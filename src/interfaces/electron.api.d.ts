@@ -43,6 +43,7 @@ export interface ElectronApi {
         type: DataType;
         path: string;
         lastModified: number;
+        size?: number;
     } | null>;
     closeFile: (fileId: string, mode: 'local' | 'remote') => Promise<boolean>;
     getMetadata: (

@@ -377,7 +377,7 @@ export const Viewer: React.FC<ViewerProps> = ({
             <SettingsFileSelector
                 name="define.customStylesheetPath"
                 label="Custom Stylesheet Path"
-                helperText="Path to custom XSLT stylesheet (.xslt) for HTML rendering"
+                helperText="Path to custom XSLT stylesheet (.xslt|.xsl) for HTML rendering"
                 type="file"
                 value={
                     settings.define.useCustomStylesheet

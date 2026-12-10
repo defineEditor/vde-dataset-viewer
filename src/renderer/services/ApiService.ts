@@ -98,6 +98,7 @@ class ApiService {
                         type: file.type,
                         path: file.path,
                         lastModified: file.lastModified || 0,
+                        size: file.size,
                         compareId,
                     };
                 }
@@ -168,6 +169,7 @@ class ApiService {
                 mode,
                 name: fileData.path,
                 lastModified: fileData.lastModified,
+                size: fileData.size,
                 compareId,
             };
         } else {
@@ -178,6 +180,7 @@ class ApiService {
                 mode,
                 name: fileData.path,
                 lastModified: fileData.lastModified,
+                size: fileData.size,
                 compareId,
             });
         }
@@ -812,6 +815,7 @@ class ApiService {
                     type: file.type,
                     path: file.path,
                     lastModified: file.lastModified || 0,
+                    size: file.size,
                     compareId: file.compareId,
                 };
             });

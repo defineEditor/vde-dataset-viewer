@@ -1,6 +1,7 @@
 import React from 'react';
 import { List, ListItem, ListItemText, Stack } from '@mui/material';
 import { DatasetJsonMetadata } from '@interfaces/common';
+import getHumanReadableSize from '@utils/getHumanReadableSize';
 
 const styles = {
     metadataColumn: {
@@ -16,7 +17,7 @@ const styles = {
 
 const MetadataInfo: React.FC<{
     metadata: DatasetJsonMetadata;
-    extraInfo: { path: string };
+    extraInfo: { path: string; size?: number };
 }> = ({ metadata, extraInfo }) => {
     const metadataAttrs = [
         { key: 'name', label: 'Dataset Name', value: metadata.name },
@@ -104,6 +105,17 @@ const MetadataInfo: React.FC<{
                         slotProps={styles.metadataItem}
                         primary="File path"
                         secondary={extraInfo.path}
+                    />
+                </ListItem>
+                <ListItem key="size">
+                    <ListItemText
+                        slotProps={styles.metadataItem}
+                        primary="File size"
+                        secondary={
+                            extraInfo.size !== undefined && extraInfo.size >= 0
+                                ? getHumanReadableSize(extraInfo.size)
+                                : undefined
+                        }
                     />
                 </ListItem>
             </List>

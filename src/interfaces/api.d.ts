@@ -26,6 +26,7 @@ export interface ApiOpenedFile {
     path: string;
     type: DataType;
     lastModified?: number;
+    size?: number;
     compareId?: string;
 }
 
@@ -43,6 +44,7 @@ export interface IOpenFile {
     lastModified: number;
     datasetNames?: string[];
     errorMessage?: string;
+    size?: number;
     compareId?: string;
 }
 
