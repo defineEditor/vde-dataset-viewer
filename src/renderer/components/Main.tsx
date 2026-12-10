@@ -142,7 +142,7 @@ const Main: React.FC = () => {
                         break;
                     case '/':
                         event.preventDefault();
-                        setShortcutsOpen(true);
+                        setShortcutsOpen((prev) => !prev);
                         break;
                     default:
                         break;

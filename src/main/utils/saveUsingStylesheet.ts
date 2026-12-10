@@ -9,6 +9,7 @@ export interface SaveUsingStylesheetOptions {
     definePath: string;
     savePath: string;
     stylesheetsDir: string;
+    customStylesheetPath?: string;
     tempBaseDir?: string;
 }
 
@@ -42,14 +43,30 @@ export const extractStylesheetHref = (xmlContent: string): string | null => {
 
 /**
  * Resolves the XSLT stylesheet to use for the given Define-XML file:
- * uses the stylesheet referenced in the XML if that file exists on disk,
- * otherwise falls back to the bundled stylesheet in stylesheetsDir.
+ * uses customStylesheetPath if specified, otherwise uses the stylesheet
+ * referenced in the XML if that file exists on disk, and otherwise falls back
+ * to the bundled stylesheet in stylesheetsDir.
  */
 export const resolveStylesheetPath = (
     definePath: string,
     xmlContent: string,
     stylesheetsDir: string,
+    customStylesheetPath?: string,
 ): string => {
+    if (customStylesheetPath !== undefined) {
+        const trimmedPath = customStylesheetPath.trim();
+        if (
+            trimmedPath.length > 0 &&
+            fs.existsSync(trimmedPath) &&
+            fs.statSync(trimmedPath).isFile()
+        ) {
+            return trimmedPath;
+        }
+        throw new Error(
+            `Custom Define-XML XSL stylesheet not found: ${customStylesheetPath}`,
+        );
+    }
+
     const referencedHref = extractStylesheetHref(xmlContent);
     if (referencedHref) {
         let candidatePath: string | null = null;
@@ -215,6 +232,7 @@ const saveUsingStylesheet = async ({
     definePath,
     savePath,
     stylesheetsDir,
+    customStylesheetPath,
     tempBaseDir = os.tmpdir(),
 }: SaveUsingStylesheetOptions): Promise<void> => {
     const rawXml = await fsPromises.readFile(definePath, 'utf8');
@@ -222,6 +240,7 @@ const saveUsingStylesheet = async ({
         definePath,
         rawXml,
         stylesheetsDir,
+        customStylesheetPath,
     );
 
     const createdTempDir = await fsPromises.mkdtemp(

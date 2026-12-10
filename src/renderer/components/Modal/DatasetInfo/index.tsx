@@ -100,6 +100,7 @@ const DatasetInfo: React.FC<IUiModal> = (props: IUiModal) => {
     const currentFile = apiService.getOpenedFiles(currentFileId);
     const extraInfo = {
         path: currentFile[0]?.path || '',
+        size: currentFile[0]?.size,
     };
     const [searchTerm, setSearchTerm] = useState('');
     const searchInputRef = useRef<HTMLInputElement>(null);

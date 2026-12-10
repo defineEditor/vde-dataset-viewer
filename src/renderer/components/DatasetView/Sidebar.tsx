@@ -6,6 +6,7 @@ import handleOpenDatasetFile from '@utils/handleOpenDataset';
 import getFolderName from '@utils/getFolderName';
 import { FileInfo, FolderContents } from '@interfaces/common';
 import {
+    Breadcrumbs,
     TextField,
     List,
     ListItem,
@@ -22,6 +23,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
+import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 
 const styles = {
     drawer: {
@@ -48,14 +50,30 @@ const styles = {
         pr: 1,
         mb: 1,
     },
-    folder: {
+    breadcrumbs: {
         px: 2,
         py: 1,
+    },
+    breadcrumbLink: {
+        background: 'none',
+        border: 'none',
+        p: 0,
+        color: 'inherit',
+        cursor: 'pointer',
+        '&:hover': {
+            textDecoration: 'underline',
+        },
+    },
+    breadcrumbCurrent: {
+        background: 'none',
+        border: 'none',
+        p: 0,
         fontWeight: 'bold',
         color: 'grey.700',
-        overflowX: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
+        cursor: 'pointer',
+        '&:hover': {
+            textDecoration: 'underline',
+        },
     },
     empty: {
         px: 2,
@@ -78,6 +96,84 @@ type SidebarItem =
     | { kind: 'parent'; name: string; fullPath: string }
     | { kind: 'folder'; name: string; fullPath: string }
     | { kind: 'file'; name: string; fullPath: string; file: FileInfo };
+
+type FolderBreadcrumb = {
+    label: string;
+    fullPath: string;
+};
+
+const getFolderBreadcrumbs = (
+    folderPath: string,
+    isWindows: boolean,
+): FolderBreadcrumb[] => {
+    if (!folderPath) {
+        return [];
+    }
+
+    const crumbs: FolderBreadcrumb[] = [];
+
+    if (isWindows) {
+        const isUnc = folderPath.startsWith('\\\\');
+        const parts = folderPath.split('\\').filter(Boolean);
+        if (parts.length === 0) {
+            return [{ label: folderPath, fullPath: folderPath }];
+        }
+        if (isUnc && parts.length >= 2) {
+            const shareRoot = `\\\\${parts[0]}\\${parts[1]}`;
+            crumbs.push({ label: shareRoot, fullPath: shareRoot });
+            for (let i = 2; i < parts.length; i += 1) {
+                crumbs.push({
+                    label: parts[i],
+                    fullPath: `${crumbs[crumbs.length - 1].fullPath}\\${parts[i]}`,
+                });
+            }
+        } else {
+            const hasDrive = /^[A-Za-z]:$/.test(parts[0]);
+            const firstLabel = hasDrive ? `${parts[0]}\\` : parts[0];
+            crumbs.push({
+                label: firstLabel,
+                fullPath: firstLabel,
+            });
+            for (let i = 1; i < parts.length; i += 1) {
+                const prev = crumbs[crumbs.length - 1].fullPath;
+                const sep = prev.endsWith('\\') ? '' : '\\';
+                crumbs.push({
+                    label: parts[i],
+                    fullPath: `${prev}${sep}${parts[i]}`,
+                });
+            }
+        }
+    } else {
+        const isAbsolute = folderPath.startsWith('/');
+        const parts = folderPath.split('/').filter(Boolean);
+        if (isAbsolute) {
+            crumbs.push({ label: '/', fullPath: '/' });
+            parts.forEach((part, index) => {
+                crumbs.push({
+                    label: part,
+                    fullPath: `/${parts.slice(0, index + 1).join('/')}`,
+                });
+            });
+        } else {
+            parts.forEach((part, index) => {
+                crumbs.push({
+                    label: part,
+                    fullPath: parts.slice(0, index + 1).join('/'),
+                });
+            });
+        }
+    }
+
+    const lastCrumbs = crumbs.slice(-4);
+    if (crumbs.length > 4) {
+        lastCrumbs[0] = {
+            ...lastCrumbs[0],
+            label: '..',
+        };
+    }
+
+    return lastCrumbs;
+};
 
 const DatasetSidebar: React.FC<{
     open: boolean;
@@ -105,10 +201,11 @@ const DatasetSidebar: React.FC<{
     const currentPath = isLocal ? currentFile.path : '';
     const currentFolderPath = currentPath ? getFolderName(currentPath) : '';
     const folderPath = browsedPath || currentFolderPath;
-    const folderLabel = folderPath
-        ? folderPath.split(window.electron.isWindows ? '\\' : '/').at(-1) ||
-          folderPath
-        : '';
+    const isWindows = Boolean(window.electron?.isWindows);
+    const breadcrumbs = useMemo(
+        () => getFolderBreadcrumbs(folderPath, isWindows),
+        [folderPath, isWindows],
+    );
 
     // Datasets which are opened in the current window, by path
     const openedByPath = useMemo(() => {
@@ -336,9 +433,33 @@ const DatasetSidebar: React.FC<{
                     slotProps={{ input: { sx: styles.filterInput } }}
                 />
                 <Tooltip title={folderPath} placement="right">
-                    <Typography variant="body2" sx={styles.folder}>
-                        {folderLabel}
-                    </Typography>
+                    <Breadcrumbs
+                        aria-label="Folder breadcrumbs"
+                        separator={<NavigateNextIcon fontSize="small" />}
+                        sx={styles.breadcrumbs}
+                    >
+                        {breadcrumbs.map((crumb, index) => {
+                            const isLast = index === breadcrumbs.length - 1;
+                            return (
+                                <Typography
+                                    key={crumb.fullPath}
+                                    component="button"
+                                    type="button"
+                                    variant="body2"
+                                    onClick={() =>
+                                        handleOpenFolder(crumb.fullPath)
+                                    }
+                                    sx={
+                                        isLast
+                                            ? styles.breadcrumbCurrent
+                                            : styles.breadcrumbLink
+                                    }
+                                >
+                                    {crumb.label}
+                                </Typography>
+                            );
+                        })}
+                    </Breadcrumbs>
                 </Tooltip>
                 <List>
                     {!hasContent && (

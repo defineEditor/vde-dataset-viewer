@@ -43,6 +43,7 @@ export interface ElectronApi {
         type: DataType;
         path: string;
         lastModified: number;
+        size?: number;
     } | null>;
     closeFile: (fileId: string, mode: 'local' | 'remote') => Promise<boolean>;
     getMetadata: (
@@ -51,6 +52,7 @@ export interface ElectronApi {
     ) => Promise<{
         metadata: DatasetJsonMetadata;
         lastModified: number;
+        size?: number;
     } | null>;
     getFileColumns: (
         filePath: string,
@@ -137,7 +139,10 @@ export interface ElectronApi {
         fileId: string,
     ) => Promise<DefineXmlContent | { error: string }>;
     closeDefineXml: (fileId: string) => Promise<boolean>;
-    saveDefineXmlAsHtml: (filePath: string) => Promise<SaveDefineHtmlResult>;
+    saveDefineXmlAsHtml: (
+        filePath: string,
+        customStylesheetPath?: string,
+    ) => Promise<SaveDefineHtmlResult>;
     isWindows: boolean;
     isDevelopment: boolean;
     getDeveloperInfo: () => Promise<{ [key: string]: string | number }>;
@@ -151,4 +156,5 @@ export interface ElectronApi {
     searchInPageNext: (searchTerm: string) => Promise<void>;
     searchInPagePrevious: (searchTerm: string) => Promise<void>;
     clearSearchResults: () => Promise<void>;
+    openDevTools: () => Promise<void>;
 }

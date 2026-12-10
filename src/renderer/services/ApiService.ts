@@ -98,6 +98,7 @@ class ApiService {
                         type: file.type,
                         path: file.path,
                         lastModified: file.lastModified || 0,
+                        size: file.size,
                         compareId,
                     };
                 }
@@ -168,6 +169,7 @@ class ApiService {
                 mode,
                 name: fileData.path,
                 lastModified: fileData.lastModified,
+                size: fileData.size,
                 compareId,
             };
         } else {
@@ -178,6 +180,7 @@ class ApiService {
                 mode,
                 name: fileData.path,
                 lastModified: fileData.lastModified,
+                size: fileData.size,
                 compareId,
             });
         }
@@ -280,6 +283,7 @@ class ApiService {
         let result: {
             metadata: DatasetJsonMetadata;
             lastModified: number;
+            size?: number;
         } | null;
         if (file.mode === 'remote') {
             result = await this.getMetadataRemote(fileId);
@@ -306,8 +310,11 @@ class ApiService {
 
         // Save metadata
         this.openedFilesMetadata[fileId] = metadata;
-        // Update last modified time
+        // Update last modified time and file size
         file.lastModified = result.lastModified;
+        if (result.size !== undefined) {
+            file.size = result.size;
+        }
 
         return metadata;
     };
@@ -318,6 +325,7 @@ class ApiService {
     ): Promise<{
         metadata: DatasetJsonMetadata;
         lastModified: number;
+        size?: number;
     } | null> => {
         const result = await window.electron.getMetadata(fileId, forceReload);
         return result;
@@ -328,10 +336,12 @@ class ApiService {
     ): Promise<{
         metadata: DatasetJsonMetadata;
         lastModified: number;
+        size?: number;
     } | null> => {
         let result: {
             metadata: DatasetJsonMetadata;
             lastModified: number;
+            size?: number;
         } | null;
         const file = this.openedFiles.find((item) => item.fileId === fileId);
 
@@ -812,6 +822,7 @@ class ApiService {
                     type: file.type,
                     path: file.path,
                     lastModified: file.lastModified || 0,
+                    size: file.size,
                     compareId: file.compareId,
                 };
             });
@@ -1221,8 +1232,15 @@ class ApiService {
 
     public saveDefineXmlAsHtml = async (
         filePath: string,
+        customStylesheetPath?: string,
     ): Promise<SaveDefineHtmlResult> => {
-        return window.electron.saveDefineXmlAsHtml(filePath);
+        if (customStylesheetPath === undefined) {
+            return window.electron.saveDefineXmlAsHtml(filePath);
+        }
+        return window.electron.saveDefineXmlAsHtml(
+            filePath,
+            customStylesheetPath,
+        );
     };
 
     public openFileInDefaultApp = async (filePath: string): Promise<string> => {
@@ -1261,6 +1279,10 @@ class ApiService {
     }> => {
         const result = await window.electron.getDeveloperInfo();
         return result;
+    };
+
+    public openDevTools = async (): Promise<void> => {
+        await window.electron.openDevTools();
     };
 }
 

@@ -431,6 +431,11 @@ app.whenReady()
                 _event.sender.stopFindInPage('clearSelection');
             }
         });
+        ipcMain.handle('main:openDevTools', (event: IpcMainInvokeEvent) => {
+            if (event.sender) {
+                event.sender.openDevTools();
+            }
+        });
         ipcMain.handle('main:getDeveloperInfo', async () => {
             const developerInfo = await getDeveloperInfo(fileManager);
             return developerInfo;

@@ -10,6 +10,7 @@ const SingleFileSelector: React.FC<{
     onClean: () => void;
     helperText?: string;
     sx?: object;
+    disabled?: boolean;
 }> = ({
     label,
     value,
@@ -17,6 +18,7 @@ const SingleFileSelector: React.FC<{
     onClean,
     helperText = false,
     sx = {},
+    disabled = false,
 }) => {
     return (
         <TextField
@@ -25,6 +27,7 @@ const SingleFileSelector: React.FC<{
             value={value}
             sx={sx}
             helperText={helperText}
+            disabled={disabled}
             slotProps={{
                 input: {
                     readOnly: true,
@@ -33,6 +36,7 @@ const SingleFileSelector: React.FC<{
                             <IconButton
                                 onClick={onSelectDestination}
                                 edge="start"
+                                disabled={disabled}
                             >
                                 <FolderOpenIcon />
                             </IconButton>
@@ -40,7 +44,11 @@ const SingleFileSelector: React.FC<{
                     ),
                     endAdornment: (
                         <InputAdornment position="end">
-                            <IconButton onClick={onClean} edge="end">
+                            <IconButton
+                                onClick={onClean}
+                                edge="end"
+                                disabled={disabled}
+                            >
                                 <CloseIcon />
                             </IconButton>
                         </InputAdornment>

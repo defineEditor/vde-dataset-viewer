@@ -5,7 +5,7 @@ import React, {
     useState,
     useRef,
 } from 'react';
-import { Tooltip, IconButton, Stack } from '@mui/material';
+import { Tooltip, IconButton, Stack, Divider } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import FileOpenOutlinedIcon from '@mui/icons-material/FileOpenOutlined';
@@ -40,6 +40,9 @@ const DefineToolbar: React.FC = () => {
     );
     const defineSidebarOpen = useAppSelector(
         (state) => state.ui.viewer.defineSidebarOpen,
+    );
+    const { useCustomStylesheet, customStylesheetPath } = useAppSelector(
+        (state) => state.settings.define,
     );
 
     const [searchOpen, setSearchOpen] = useState(false);
@@ -117,9 +120,17 @@ const DefineToolbar: React.FC = () => {
 
         setIsSavingHtml(true);
         try {
-            const result = await apiService.saveDefineXmlAsHtml(
-                currentFile.fullPath,
-            );
+            const result =
+                useCustomStylesheet &&
+                typeof customStylesheetPath === 'string' &&
+                customStylesheetPath.trim() !== ''
+                    ? await apiService.saveDefineXmlAsHtml(
+                          currentFile.fullPath,
+                          customStylesheetPath.trim(),
+                      )
+                    : await apiService.saveDefineXmlAsHtml(
+                          currentFile.fullPath,
+                      );
             if (result.canceled) {
                 return;
             }
@@ -150,7 +161,14 @@ const DefineToolbar: React.FC = () => {
         } finally {
             setIsSavingHtml(false);
         }
-    }, [apiService, currentFileId, dispatch, isSavingHtml]);
+    }, [
+        apiService,
+        currentFileId,
+        customStylesheetPath,
+        dispatch,
+        isSavingHtml,
+        useCustomStylesheet,
+    ]);
 
     // Close search when switching or closing Define-XML
     useEffect(() => {
@@ -214,6 +232,12 @@ const DefineToolbar: React.FC = () => {
                     />
                 </IconButton>
             </Tooltip>
+            <Tooltip title="Close define" enterDelay={1000}>
+                <IconButton onClick={handleClose} size="small">
+                    <CloseIcon sx={{ color: 'grey.600' }} />
+                </IconButton>
+            </Tooltip>
+            <Divider orientation="vertical" flexItem />
             <Tooltip title="Search in Define-XML" enterDelay={1000}>
                 <span>
                     <IconButton
@@ -231,10 +255,8 @@ const DefineToolbar: React.FC = () => {
                     </IconButton>
                 </span>
             </Tooltip>
-            <Tooltip
-                title="Save as HTML using Lex Jansen's stylesheet"
-                enterDelay={1000}
-            >
+            <Divider orientation="vertical" flexItem />
+            <Tooltip title="Save as HTML" enterDelay={1000}>
                 <span>
                     <IconButton
                         onClick={handleSaveAsHtml}
@@ -246,11 +268,6 @@ const DefineToolbar: React.FC = () => {
                         <HtmlIcon sx={{ color: 'grey.600' }} />
                     </IconButton>
                 </span>
-            </Tooltip>
-            <Tooltip title="Close define" enterDelay={1000}>
-                <IconButton onClick={handleClose} size="small">
-                    <CloseIcon sx={{ color: 'grey.600' }} />
-                </IconButton>
             </Tooltip>
         </Stack>
     );

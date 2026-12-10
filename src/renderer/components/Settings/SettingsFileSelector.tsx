@@ -24,6 +24,7 @@ const SettingsFileSelector: React.FC<{
         >,
     ) => void;
     helperText?: string;
+    disabled?: boolean;
 }> = ({
     name,
     label,
@@ -32,6 +33,7 @@ const SettingsFileSelector: React.FC<{
     onSelectDestination,
     onChange,
     helperText = undefined,
+    disabled = false,
 }) => {
     const handleSelectDestination = () => {
         onSelectDestination(value, type, name, onChange);
@@ -48,6 +50,7 @@ const SettingsFileSelector: React.FC<{
             onSelectDestination={handleSelectDestination}
             onClean={handleClean}
             helperText={helperText}
+            disabled={disabled}
             sx={styles.inputFieldLong}
         />
     );

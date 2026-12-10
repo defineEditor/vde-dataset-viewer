@@ -153,11 +153,13 @@ class FileManager {
             };
         }
 
-        // Get last modified time
+        // Get last modified time and file size
         let lastModified = 0;
+        let size = 0;
         try {
             const stats = fs.statSync(newFile.path);
             lastModified = stats.mtime.getTime();
+            size = stats.size;
         } catch (error) {
             return {
                 fileId: '',
@@ -283,7 +285,7 @@ class FileManager {
             );
         }
 
-        return { fileId, type, path: newFile.path, lastModified };
+        return { fileId, type, path: newFile.path, lastModified, size };
     };
 
     private createLockFile = async (filePath: string): Promise<string> => {
@@ -360,6 +362,7 @@ class FileManager {
     ): Promise<{
         metadata: DatasetJsonMetadata;
         lastModified: number;
+        size: number;
     } | null> => {
         if (this.openedFiles[fileId]) {
             try {
@@ -373,7 +376,7 @@ class FileManager {
                     metadata =
                         await this.openedFiles[fileId].getMetadata(forceReload);
                 }
-                // Get last modified time
+                // Get last modified time and file size
                 let filePath = '';
                 filePath = this.openedFiles[fileId].filePath;
                 const stats = fs.statSync(filePath);
@@ -382,6 +385,7 @@ class FileManager {
                 return {
                     metadata,
                     lastModified: currentMtime,
+                    size: stats.size,
                 };
             } catch (error) {
                 const filePath = this.openedFiles[fileId].filePath || '';
