@@ -362,6 +362,7 @@ class FileManager {
     ): Promise<{
         metadata: DatasetJsonMetadata;
         lastModified: number;
+        size: number;
     } | null> => {
         if (this.openedFiles[fileId]) {
             try {
@@ -375,7 +376,7 @@ class FileManager {
                     metadata =
                         await this.openedFiles[fileId].getMetadata(forceReload);
                 }
-                // Get last modified time
+                // Get last modified time and file size
                 let filePath = '';
                 filePath = this.openedFiles[fileId].filePath;
                 const stats = fs.statSync(filePath);
@@ -384,6 +385,7 @@ class FileManager {
                 return {
                     metadata,
                     lastModified: currentMtime,
+                    size: stats.size,
                 };
             } catch (error) {
                 const filePath = this.openedFiles[fileId].filePath || '';

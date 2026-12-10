@@ -283,6 +283,7 @@ class ApiService {
         let result: {
             metadata: DatasetJsonMetadata;
             lastModified: number;
+            size?: number;
         } | null;
         if (file.mode === 'remote') {
             result = await this.getMetadataRemote(fileId);
@@ -309,8 +310,11 @@ class ApiService {
 
         // Save metadata
         this.openedFilesMetadata[fileId] = metadata;
-        // Update last modified time
+        // Update last modified time and file size
         file.lastModified = result.lastModified;
+        if (result.size !== undefined) {
+            file.size = result.size;
+        }
 
         return metadata;
     };
@@ -321,6 +325,7 @@ class ApiService {
     ): Promise<{
         metadata: DatasetJsonMetadata;
         lastModified: number;
+        size?: number;
     } | null> => {
         const result = await window.electron.getMetadata(fileId, forceReload);
         return result;
@@ -331,10 +336,12 @@ class ApiService {
     ): Promise<{
         metadata: DatasetJsonMetadata;
         lastModified: number;
+        size?: number;
     } | null> => {
         let result: {
             metadata: DatasetJsonMetadata;
             lastModified: number;
+            size?: number;
         } | null;
         const file = this.openedFiles.find((item) => item.fileId === fileId);
 
@@ -1227,6 +1234,9 @@ class ApiService {
         filePath: string,
         customStylesheetPath?: string,
     ): Promise<SaveDefineHtmlResult> => {
+        if (customStylesheetPath === undefined) {
+            return window.electron.saveDefineXmlAsHtml(filePath);
+        }
         return window.electron.saveDefineXmlAsHtml(
             filePath,
             customStylesheetPath,

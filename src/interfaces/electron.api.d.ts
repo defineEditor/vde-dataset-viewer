@@ -52,6 +52,7 @@ export interface ElectronApi {
     ) => Promise<{
         metadata: DatasetJsonMetadata;
         lastModified: number;
+        size?: number;
     } | null>;
     getFileColumns: (
         filePath: string,
