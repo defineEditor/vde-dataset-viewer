@@ -33,6 +33,8 @@ export type ClipboardCopyFormat = 'tab' | 'csv' | 'json';
 
 export interface SettingsDefine {
     stylesheetShowComments: boolean;
+    useCustomStylesheet: boolean;
+    customStylesheetPath: string;
 }
 
 export interface SettingsViewer {

@@ -252,8 +252,17 @@ const getDefineXmlContent: ElectronApi['getDefineXmlContent'] = (fileId) =>
 const closeDefineXml: ElectronApi['closeDefineXml'] = (fileId) =>
     ipcRenderer.invoke('main:closeDefineXml', fileId);
 
-const saveDefineXmlAsHtml: ElectronApi['saveDefineXmlAsHtml'] = (filePath) =>
-    ipcRenderer.invoke('main:saveDefineXmlAsHtml', filePath);
+const saveDefineXmlAsHtml: ElectronApi['saveDefineXmlAsHtml'] = (
+    filePath,
+    customStylesheetPath,
+) =>
+    typeof customStylesheetPath === 'string'
+        ? ipcRenderer.invoke(
+              'main:saveDefineXmlAsHtml',
+              filePath,
+              customStylesheetPath,
+          )
+        : ipcRenderer.invoke('main:saveDefineXmlAsHtml', filePath);
 
 const openInDefaultApplication: ElectronApi['openInDefaultApplication'] = (
     filePath,

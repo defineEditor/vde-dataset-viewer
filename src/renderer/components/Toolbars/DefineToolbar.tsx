@@ -41,6 +41,9 @@ const DefineToolbar: React.FC = () => {
     const defineSidebarOpen = useAppSelector(
         (state) => state.ui.viewer.defineSidebarOpen,
     );
+    const { useCustomStylesheet, customStylesheetPath } = useAppSelector(
+        (state) => state.settings.define,
+    );
 
     const [searchOpen, setSearchOpen] = useState(false);
     const [isSavingHtml, setIsSavingHtml] = useState(false);
@@ -117,9 +120,17 @@ const DefineToolbar: React.FC = () => {
 
         setIsSavingHtml(true);
         try {
-            const result = await apiService.saveDefineXmlAsHtml(
-                currentFile.fullPath,
-            );
+            const result =
+                useCustomStylesheet &&
+                typeof customStylesheetPath === 'string' &&
+                customStylesheetPath.trim() !== ''
+                    ? await apiService.saveDefineXmlAsHtml(
+                          currentFile.fullPath,
+                          customStylesheetPath.trim(),
+                      )
+                    : await apiService.saveDefineXmlAsHtml(
+                          currentFile.fullPath,
+                      );
             if (result.canceled) {
                 return;
             }
@@ -150,7 +161,14 @@ const DefineToolbar: React.FC = () => {
         } finally {
             setIsSavingHtml(false);
         }
-    }, [apiService, currentFileId, dispatch, isSavingHtml]);
+    }, [
+        apiService,
+        currentFileId,
+        customStylesheetPath,
+        dispatch,
+        isSavingHtml,
+        useCustomStylesheet,
+    ]);
 
     // Close search when switching or closing Define-XML
     useEffect(() => {
@@ -231,10 +249,7 @@ const DefineToolbar: React.FC = () => {
                     </IconButton>
                 </span>
             </Tooltip>
-            <Tooltip
-                title="Save as HTML using Lex Jansen's stylesheet"
-                enterDelay={1000}
-            >
+            <Tooltip title="Save as HTML" enterDelay={1000}>
                 <span>
                     <IconButton
                         onClick={handleSaveAsHtml}

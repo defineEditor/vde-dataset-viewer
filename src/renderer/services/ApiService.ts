@@ -1221,8 +1221,12 @@ class ApiService {
 
     public saveDefineXmlAsHtml = async (
         filePath: string,
+        customStylesheetPath?: string,
     ): Promise<SaveDefineHtmlResult> => {
-        return window.electron.saveDefineXmlAsHtml(filePath);
+        return window.electron.saveDefineXmlAsHtml(
+            filePath,
+            customStylesheetPath,
+        );
     };
 
     public openFileInDefaultApp = async (filePath: string): Promise<string> => {

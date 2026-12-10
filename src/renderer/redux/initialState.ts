@@ -68,6 +68,8 @@ export const settings: ISettings = {
     },
     define: {
         stylesheetShowComments: false,
+        useCustomStylesheet: false,
+        customStylesheetPath: '',
     },
     compare: {
         tolerance: 10e-12,

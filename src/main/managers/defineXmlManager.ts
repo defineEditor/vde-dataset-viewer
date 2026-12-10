@@ -260,6 +260,7 @@ class DefineXmlManager {
     public saveDefineXmlAsHtml = async (
         event: IpcMainInvokeEvent,
         filePath: string,
+        customStylesheetPath?: string,
     ): Promise<SaveDefineHtmlResult> => {
         if (!filePath || !fs.existsSync(filePath)) {
             return {
@@ -293,6 +294,7 @@ class DefineXmlManager {
                 definePath: filePath,
                 savePath,
                 stylesheetsDir: path.join(this.resourcesPath, 'stylesheets'),
+                customStylesheetPath,
             });
 
             return { savedPath: savePath };
