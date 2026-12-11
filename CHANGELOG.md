@@ -19,6 +19,7 @@
     * Help modal inside the app (quetion mark icon in functional windows like Filter, Command Line, etc.)
 
 ### Improvements
+- Add SAS XPORT v8 files support [#227](https://github.com/defineEditor/vde-dataset-viewer/issues/227)
 - Add custom stylesheets for HTML [#226](https://github.com/defineEditor/vde-dataset-viewer/issues/226)
 - Add breadcrumbs with folders in the sidebar navigation [#224](https://github.com/defineEditor/vde-dataset-viewer/issues/224)
 - Show validation progress in the toolbar/viewbar [#220](https://github.com/defineEditor/vde-dataset-viewer/issues/220)
