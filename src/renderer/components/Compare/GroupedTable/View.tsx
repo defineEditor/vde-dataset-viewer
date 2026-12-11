@@ -10,6 +10,7 @@ import {
     Stack,
     IconButton,
     Tooltip,
+    Portal,
 } from '@mui/material';
 import { Theme } from '@mui/material/styles';
 import {
@@ -991,9 +992,11 @@ const GroupedTableView: React.FC<GroupedTableViewProps> = ({
                 </TableBody>
             </Table>
             {isLoading && (
-                <Box sx={getLoadingStyle(settings)}>
-                    <Loading />
-                </Box>
+                <Portal>
+                    <Box sx={getLoadingStyle(settings)}>
+                        <Loading />
+                    </Box>
+                </Portal>
             )}
         </Paper>
     );

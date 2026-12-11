@@ -1,6 +1,28 @@
 # 0.8.0
+
+## Summary of changes
+* Dataset Viewer:
+    * Search
+    * Sidebar with folder browsing
+    * New commands in command line: open, validate, idrm, sortrm
+    * Compare variables in filters (AVAL > BASE)
+    * New file formats: rdata, rds, xpt v8
+* Comparison:
+    * Group comparison
+    * One side view
+    * Improved scrolling
+* Define-XML
+    * Improved search
+    * Save as HTML using default/ custom stylesheets
+    * History of opened define.xmls
+* Other improvements:
+    * Help modal inside the app (quetion mark icon in functional windows like Filter, Command Line, etc.)
+
 ### Improvements
+- Add custom stylesheets for HTML [#226](https://github.com/defineEditor/vde-dataset-viewer/issues/226)
+- Add breadcrumbs with folders in the sidebar navigation [#224](https://github.com/defineEditor/vde-dataset-viewer/issues/224)
 - Show validation progress in the toolbar/viewbar [#220](https://github.com/defineEditor/vde-dataset-viewer/issues/220)
+- Show dataset size in the metadata info [#214](https://github.com/defineEditor/vde-dataset-viewer/issues/214)
 - Allow saving define.xml as HTML [#212](https://github.com/defineEditor/vde-dataset-viewer/issues/212)
 - Add history of opened define.xmls [#210](https://github.com/defineEditor/vde-dataset-viewer/issues/210)
 - Improve Define Search [#209](https://github.com/defineEditor/vde-dataset-viewer/issues/209)

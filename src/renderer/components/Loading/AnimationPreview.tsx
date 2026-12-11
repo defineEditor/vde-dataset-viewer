@@ -1,13 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-    Box,
-    CircularProgress,
-    CssBaseline,
-    Stack,
-    Typography,
-} from '@mui/material';
-import { ThemeProvider, useTheme } from '@mui/material/styles';
+import { Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import LoadingSanta from '@components/Loading/LoadingSanta';
 import LoadingCat from '@components/Loading/LoadingCat';
 import LoadingDog from '@components/Loading/LoadingDog';
@@ -94,25 +88,20 @@ const AnimationIframe: React.FC<{
         iframeDoc.body.style.justifyContent = 'center';
         iframeDoc.body.style.alignItems = 'center';
         iframeDoc.body.style.height = '100vh';
-        iframeDoc.body.style.backgroundColor = palette.background.paper;
+        iframeDoc.body.style.backgroundColor = 'transparent';
         iframeDoc.body.style.color = palette.text.primary;
         iframeDoc.body.style.overflow = 'hidden';
         iframeDoc.body.appendChild(root);
 
         const reactRoot = createRoot(root);
-        reactRoot.render(
-            <ThemeProvider theme={theme}>
-                <CssBaseline />
-                {renderCharacterAnimation(animation)}
-            </ThemeProvider>,
-        );
+        reactRoot.render(renderCharacterAnimation(animation));
 
         return () => {
             setTimeout(() => {
                 reactRoot.unmount();
             }, 0);
         };
-    }, [animation, theme, palette.background.paper, palette.text.primary]);
+    }, [animation, palette.text.primary]);
 
     const scale = size / IFRAME_BASE_SIZE;
 

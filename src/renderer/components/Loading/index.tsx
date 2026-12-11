@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Box, CircularProgress, CssBaseline } from '@mui/material';
-import { ThemeProvider, useTheme } from '@mui/material/styles';
+import { Box, CircularProgress } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import LoadingSanta from '@components/Loading/LoadingSanta';
 import LoadingCat from '@components/Loading/LoadingCat';
 import LoadingDog from '@components/Loading/LoadingDog';
@@ -27,53 +27,46 @@ const Loading: React.FC = () => {
     );
 
     useEffect(() => {
-        if (iframeRef.current) {
-            const iframeDoc =
-                iframeRef.current.contentDocument ||
-                iframeRef.current.contentWindow?.document;
-            if (iframeDoc) {
-                iframeDoc.body.innerHTML = ''; // Clear existing content
-                const root = iframeDoc.createElement('div');
-                iframeDoc.body.style.margin = '0';
-                iframeDoc.body.style.display = 'flex';
-                iframeDoc.body.style.justifyContent = 'center';
-                iframeDoc.body.style.alignItems = 'center';
-                iframeDoc.body.style.height = '100vh';
-                iframeDoc.body.style.backgroundColor = palette.background.paper;
-                iframeDoc.body.style.color = palette.text.primary;
-                iframeDoc.body.style.overflow = 'hidden'; // Hide scrollbars
-                iframeDoc.body.appendChild(root);
-                const reactRoot = createRoot(root);
-
-                const renderWithTheme = (component: React.ReactElement) => {
-                    reactRoot.render(
-                        <ThemeProvider theme={theme}>
-                            <CssBaseline />
-                            {component}
-                        </ThemeProvider>,
-                    );
-                };
-
-                if (loadingAnimation === 'random') {
-                    const RandomLoadingComponent = getRandomLoadingComponent();
-                    renderWithTheme(<RandomLoadingComponent />);
-                } else if (loadingAnimation === 'cat') {
-                    renderWithTheme(<LoadingCat />);
-                } else if (loadingAnimation === 'dog') {
-                    renderWithTheme(<LoadingDog />);
-                } else if (loadingAnimation === 'santa') {
-                    renderWithTheme(<LoadingSanta />);
-                } else if (loadingAnimation === 'normal') {
-                    renderWithTheme(<CircularProgress />);
-                }
-            }
+        if (!iframeRef.current) {
+            return undefined;
         }
-    }, [
-        loadingAnimation,
-        theme,
-        palette.background.paper,
-        palette.text.primary,
-    ]);
+        const iframeDoc =
+            iframeRef.current.contentDocument ||
+            iframeRef.current.contentWindow?.document;
+        if (!iframeDoc) {
+            return undefined;
+        }
+
+        iframeDoc.body.innerHTML = ''; // Clear existing content
+        const root = iframeDoc.createElement('div');
+        iframeDoc.body.style.margin = '0';
+        iframeDoc.body.style.display = 'flex';
+        iframeDoc.body.style.justifyContent = 'center';
+        iframeDoc.body.style.alignItems = 'center';
+        iframeDoc.body.style.height = '100vh';
+        iframeDoc.body.style.backgroundColor = 'transparent';
+        iframeDoc.body.style.color = palette.text.primary;
+        iframeDoc.body.style.overflow = 'hidden'; // Hide scrollbars
+        iframeDoc.body.appendChild(root);
+        const reactRoot = createRoot(root);
+
+        if (loadingAnimation === 'random') {
+            const RandomLoadingComponent = getRandomLoadingComponent();
+            reactRoot.render(<RandomLoadingComponent />);
+        } else if (loadingAnimation === 'cat') {
+            reactRoot.render(<LoadingCat />);
+        } else if (loadingAnimation === 'dog') {
+            reactRoot.render(<LoadingDog />);
+        } else if (loadingAnimation === 'santa') {
+            reactRoot.render(<LoadingSanta />);
+        }
+
+        return () => {
+            setTimeout(() => {
+                reactRoot.unmount();
+            }, 0);
+        };
+    }, [loadingAnimation, palette.text.primary]);
 
     if (loadingAnimation === 'normal') {
         return (
