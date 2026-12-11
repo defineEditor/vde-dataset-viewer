@@ -78,6 +78,7 @@ export interface ISettings {
         disableUiAnimation: boolean;
         createLockFile: boolean;
         lockFilePathFilter: string;
+        useReadStatForXptV5: boolean;
     };
     compare: CompareSettings;
 }

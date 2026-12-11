@@ -58,6 +58,7 @@ export const settings: ISettings = {
         disableUiAnimation: false,
         createLockFile: false,
         lockFilePathFilter: '',
+        useReadStatForXptV5: false,
     },
     validator: {
         validatorPath: '',

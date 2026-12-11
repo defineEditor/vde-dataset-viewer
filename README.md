@@ -9,11 +9,10 @@ Supported Formats:
 * [Dataset-JSON v1.1](https://github.com/cdisc-org/DataExchange-DatasetJson)
 * NDJSON representation of Dataset-JSON 1.1
 * Compressed Dataset-JSON 1.1
-* XPORT v5
-* SAS7BDAT
-* SPSS SAV, ZSAV, POR
-* Stata DTA
-* R Rdata, RDS (data frames)
+* SAS: SAS7BDAT, XPORT v5, v8
+* SPSS: SAV, ZSAV, POR
+* Stata: DTA
+* R: Rdata, RDS (data frames)
 
 
 API Specification: [DataExchange-DatasetJson-API](https://github.com/cdisc-org/DataExchange-DatasetJson-API)

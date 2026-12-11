@@ -2,6 +2,7 @@ import Filter from 'js-array-filter';
 import DatasetJson from 'js-stream-dataset-json';
 import { DatasetReadStat, DatasetRData } from 'js-stream-statdata';
 import DatasetXpt from 'xport-js';
+import { createXptReader } from '@/main/utils/xptReader';
 import {
     CompareProcessTask,
     DatasetDiff,
@@ -625,19 +626,16 @@ export const compareData = (
     return { data: dataDiff, summary };
 };
 
-const openFile = (filePath: string, encoding: BufferEncoding | 'default') => {
+const openFile = (
+    filePath: string,
+    encoding: BufferEncoding | 'default',
+    useReadStatForXptV5 = false,
+) => {
     const extension = filePath.split('.').pop()?.toLowerCase();
     let data: DatasetJson | DatasetXpt | DatasetReadStat | DatasetRData;
     try {
         if (extension === 'xpt') {
-            // Check whether it is v5 or v8
-            const check = new DatasetReadStat(filePath);
-            const format = check.getFormat();
-            if (format === 'xpt-v5') {
-                data = new DatasetXpt(filePath);
-            } else {
-                data = new DatasetReadStat(filePath);
-            }
+            data = createXptReader(filePath, useReadStatForXptV5);
         } else if (
             ['sas7bdat', 'sav', 'dta', 'zsav', 'por'].includes(extension || '')
         ) {
@@ -921,9 +919,9 @@ process.parentPort.once(
         };
 
         try {
-            const { encoding, bufferSize } = fileSettings;
-            const baseFile = openFile(fileBase, encoding);
-            const compFile = openFile(fileComp, encoding);
+            const { encoding, bufferSize, useReadStatForXptV5 } = fileSettings;
+            const baseFile = openFile(fileBase, encoding, useReadStatForXptV5);
+            const compFile = openFile(fileComp, encoding, useReadStatForXptV5);
 
             // If XPT/SAS7BDAT/SPSS/STATA/R is compared to JSON:
             // 1 - Convert datetime variable to their integer representation

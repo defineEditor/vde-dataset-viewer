@@ -87,6 +87,7 @@ export interface CompareFileSettings {
     encoding: BufferEncoding | 'default';
     bufferSize: number;
     pageSize?: number;
+    useReadStatForXptV5?: boolean;
 }
 
 export interface MetadataDiff {
@@ -190,6 +191,7 @@ export interface ConvertTaskOptions extends SettingsConverter {
     updateMetadata: boolean;
     metadata: Partial<DatasetMetadata>;
     appVersion?: string;
+    useReadStatForXptV5?: boolean;
 }
 
 export interface ConvertTask {

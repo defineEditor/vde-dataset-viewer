@@ -25,8 +25,17 @@ const closeFile: ElectronApi['closeFile'] = (fileId, mode) =>
 const getMetadata: ElectronApi['getMetadata'] = (fileId, forceReload) =>
     ipcRenderer.invoke('read:getMetadata', fileId, forceReload);
 
-const getFileColumns: ElectronApi['getFileColumns'] = (filePath, encoding) =>
-    ipcRenderer.invoke('read:getFileColumns', filePath, encoding);
+const getFileColumns: ElectronApi['getFileColumns'] = (
+    filePath,
+    encoding,
+    useReadStatForXptV5,
+) =>
+    ipcRenderer.invoke(
+        'read:getFileColumns',
+        filePath,
+        encoding,
+        useReadStatForXptV5,
+    );
 
 const getData: ElectronApi['getData'] = (
     fileId,

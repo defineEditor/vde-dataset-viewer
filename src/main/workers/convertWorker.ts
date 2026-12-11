@@ -4,6 +4,7 @@ import { DatasetReadStat, DatasetRData } from 'js-stream-statdata';
 import path from 'path';
 import fs from 'fs';
 import { tmpdir } from 'os';
+import { shouldUseDatasetXpt } from '@/main/utils/xptReader';
 import {
     ConvertedFileInfo,
     ConverterProcessTask,
@@ -773,28 +774,24 @@ process.parentPort.once(
             options.destinationDir = tempDir;
         }
 
-        // Check whether XPT is v5 or v8
-        const check = new DatasetReadStat(file.fullPath);
-        const format = check.getFormat();
-        if (format === 'xpt-v5') {
-            await convertXpt(file, options, sendMessage);
-        } else if (
+        if (
             file.format === 'json' ||
             file.format === 'ndjson' ||
             file.format === 'dsjc'
         ) {
             await convertJson(file, options, sendMessage);
+        } else if (file.format === 'xpt') {
+            if (
+                shouldUseDatasetXpt(file.fullPath, options.useReadStatForXptV5)
+            ) {
+                await convertXpt(file, options, sendMessage);
+            } else {
+                await convertStatData(file, options, sendMessage);
+            }
         } else if (
-            [
-                'sas7bdat',
-                'sav',
-                'dta',
-                'zsav',
-                'por',
-                'rdata',
-                'rds',
-                'xpt',
-            ].includes(file.format)
+            ['sas7bdat', 'sav', 'dta', 'zsav', 'por', 'rdata', 'rds'].includes(
+                file.format,
+            )
         ) {
             await convertStatData(file, options, sendMessage);
         }
