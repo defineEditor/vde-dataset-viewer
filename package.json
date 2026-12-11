@@ -67,7 +67,15 @@
         ],
         "moduleNameMapper": {
             "\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)$": "<rootDir>/.erb/mocks/fileMock.js",
-            "\\.(css|less|sass|scss)$": "identity-obj-proxy"
+            "\\.(css|less|sass|scss)$": "identity-obj-proxy",
+            "@main/(.*)$": "<rootDir>/src/main/$1",
+            "@renderer/(.*)$": "<rootDir>/src/renderer/$1",
+            "@redux/(.*)$": "<rootDir>/src/renderer/redux/$1",
+            "@components/(.*)$": "<rootDir>/src/renderer/components/$1",
+            "@services/(.*)$": "<rootDir>/src/renderer/services/$1",
+            "@utils/(.*)$": "<rootDir>/src/renderer/utils/$1",
+            "@interfaces/(.*)$": "<rootDir>/src/interfaces/$1",
+            "^@/(.*)$": "<rootDir>/src/$1"
         },
         "setupFiles": [
             "./.erb/scripts/check-build-exists.ts"
@@ -97,18 +105,19 @@
         "@mui/lab": "^9.0.0-beta.2",
         "@mui/material": "^9.0.0",
         "@reduxjs/toolkit": "^2.11.2",
-        "@tanstack/react-table": "^8.21.3",
+        "@tanstack/react-table": "^9.2.4",
         "@tanstack/react-virtual": "^3.13.18",
         "diff": "^8.0.3",
         "dompurify": "^3.2.7",
         "electron-debug": "^3.2.0",
         "electron-log": "^4.4.8",
         "electron-updater": "^6.1.9",
-        "js-array-filter": "^0.2.2",
+        "js-array-filter": "^0.2.3",
         "js-stream-dataset-json": "^0.8.1",
         "parse-define-xml": "^0.1.7",
         "react": "^19.2.7",
         "react-dom": "^19.2.7",
+        "react-markdown": "^10.1.0",
         "react-redux": "^9.3.0",
         "redux": "^5.0.1",
         "xport-js": "^0.5.0"
@@ -216,6 +225,9 @@
             }
         ],
         "mac": {
+            "files": [
+                "!node_modules/js-stream-statdata/prebuilds/!(darwin-${arch}){,/**/*}"
+            ],
             "target": {
                 "target": "default",
                 "arch": [
@@ -253,6 +265,9 @@
             "artifactName": "${productName}.${version}.${ext}"
         },
         "win": {
+            "files": [
+                "!node_modules/js-stream-statdata/prebuilds/!(win32-${arch}){,/**/*}"
+            ],
             "target": [
                 "nsis",
                 "portable"
@@ -264,6 +279,9 @@
             }
         },
         "linux": {
+            "files": [
+                "!node_modules/js-stream-statdata/prebuilds/!(linux-${arch}){,/**/*}"
+            ],
             "target": [
                 "deb",
                 "AppImage"
@@ -285,7 +303,7 @@
         }
     },
     "engines": {
-        "node": ">=14.x",
+        "node": ">=20.x",
         "npm": ">=7.x"
     },
     "electronmon": {

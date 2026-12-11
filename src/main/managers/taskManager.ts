@@ -7,8 +7,8 @@ import {
     CompareTask,
     MainTask,
     MainProcessTask,
-} from 'interfaces/common';
-import { mainTaskTypes } from 'misc/constants';
+} from '@interfaces/common';
+import { mainTaskTypes } from '@/misc/constants';
 
 class TaskManager {
     private processes: Map<string, UtilityProcess>;
@@ -250,6 +250,7 @@ class TaskManager {
                 fileBase: task.fileBase,
                 fileComp: task.fileComp,
                 filterData: task.filterData,
+                groupColumns: task.groupColumns,
                 options: task.options,
                 fileSettings: task.fileSettings,
             });

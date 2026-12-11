@@ -1,5 +1,5 @@
 import DatasetJson from 'js-stream-dataset-json';
-import { InputFileExtension } from 'interfaces/main';
+import { InputFileExtension } from '@interfaces/main';
 
 export type DatasetJsonMetadata = Awaited<
     ReturnType<InstanceType<typeof DatasetJson>['getMetadata']>
@@ -15,14 +15,8 @@ export {
     ColumnMetadata,
 } from 'js-array-filter';
 
-export type DataType =
-    | 'json'
-    | 'xpt'
-    | 'sas7bdat'
-    | 'sav'
-    | 'dta'
-    | 'zsav'
-    | 'por';
+// NDJSON/DSJC are the same type as JSON (Dataset-JSON)
+export type DataType = Exclude<InputFileExtension, 'ndjson' | 'dsjc'>;
 export type DataMode = 'local' | 'remote';
 
 export interface ApiOpenedFile {
@@ -32,6 +26,7 @@ export interface ApiOpenedFile {
     path: string;
     type: DataType;
     lastModified?: number;
+    size?: number;
     compareId?: string;
 }
 
@@ -49,6 +44,7 @@ export interface IOpenFile {
     lastModified: number;
     datasetNames?: string[];
     errorMessage?: string;
+    size?: number;
     compareId?: string;
 }
 

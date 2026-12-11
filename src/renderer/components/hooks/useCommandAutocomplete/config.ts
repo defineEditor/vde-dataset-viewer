@@ -2,14 +2,16 @@ import type {
     CommandAutocompleteCategory,
     CommandHelperTextState,
     ResolvedAutocompleteContext,
-} from 'interfaces/common';
-import { getActiveSegment } from 'renderer/components/hooks/useCommandAutocomplete/utils';
+} from '@interfaces/common';
+import { getActiveSegment } from '@components/hooks/useCommandAutocomplete/utils';
 
 const COMMAND_SYNTAX = {
     id: 'id [selectors] - set ID columns',
     idadd: 'idadd|ia [selectors] - add columns to ID columns',
+    idrm: 'idrm [selectors] - remove columns from ID columns',
     sort: 'sort [selector] [asc|desc] ... - set sorting',
     sortadd: 'sortadd|soa [selector] [asc|desc] ... - add sorting columns',
+    sortrm: 'sortrm [selector] ... - remove sorting columns',
     show: 'show [selectors] - show only selected columns',
     showadd: 'showadd|sha [selectors] - add columns to visible columns',
     hide: 'hide [selectors] - hide selected columns',
@@ -18,6 +20,9 @@ const COMMAND_SYNTAX = {
     filter: 'filter|f [expression] - replace current filter',
     filteradd: 'filteradd|fa [expression] - append filter with AND',
     go: 'go [row] | [column] | [row:column] | [column:row]',
+    open: 'open [path] - open a recent, same-folder, or direct-path dataset',
+    validate:
+        'validate|val - start validation of current dataset with last used settings',
     reset: 'reset|r - clear masks, filters, id columns, and sorting',
     selectors:
         'Selectors for multi-column commands: exact names, /regex/, COL+, COL-',
@@ -26,8 +31,10 @@ const COMMAND_SYNTAX = {
 const MULTIKEY_COMMANDS = [
     'sort',
     'sortadd',
+    'sortrm',
     'soa',
     'idadd',
+    'idrm',
     'ia',
     'show',
     'showadd',
@@ -51,7 +58,10 @@ export const COMMAND_ALIASES: Record<string, string> = {
     id: 'id',
     ia: 'idadd',
     idadd: 'idadd',
+    idrm: 'idrm',
+    idr: 'idrm',
     info: 'info',
+    open: 'open',
     r: 'reset',
     reset: 'reset',
     sha: 'showadd',
@@ -62,13 +72,18 @@ export const COMMAND_ALIASES: Record<string, string> = {
     so: 'sort',
     sort: 'sort',
     sortadd: 'sortadd',
+    sortrm: 'sortrm',
+    val: 'validate',
+    validate: 'validate',
 };
 
 const COMMAND_CATEGORIES: Record<string, CommandAutocompleteCategory> = {
     id: 'variables',
     idadd: 'variables',
+    idrm: 'variables',
     sort: 'variables',
     sortadd: 'variables',
+    sortrm: 'variables',
     show: 'variables',
     showadd: 'variables',
     hide: 'variables',
@@ -77,6 +92,8 @@ const COMMAND_CATEGORIES: Record<string, CommandAutocompleteCategory> = {
     go: 'variables',
     filter: 'filter',
     filteradd: 'filter',
+    open: 'open',
+    validate: 'blank',
     reset: 'blank',
 };
 

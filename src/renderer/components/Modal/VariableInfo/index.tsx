@@ -5,17 +5,17 @@ import React, {
     useState,
     useRef,
 } from 'react';
-import { useAppDispatch, useAppSelector } from 'renderer/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import AppContext from 'renderer/utils/AppContext';
-import { closeModal } from 'renderer/redux/slices/ui';
-import UniqueValues from 'renderer/components/Modal/VariableInfo/UniqueValues';
-import { IUiModalVariableInfo, TableRowValue } from 'interfaces/common';
+import AppContext from '@utils/AppContext';
+import { closeModal } from '@redux/slices/ui';
+import UniqueValues from '@components/Modal/VariableInfo/UniqueValues';
+import { IUiModalVariableInfo, TableRowValue } from '@interfaces/common';
 import { List, ListItem, ListItemText, Typography } from '@mui/material';
 import TextField from '@mui/material/TextField';
 import InputAdornment from '@mui/material/InputAdornment';
@@ -204,7 +204,7 @@ const VariableInfo: React.FC<IUiModalVariableInfo> = ({
         >
             <DialogTitle sx={styles.title}>
                 <Stack direction="row" sx={styles.titleStack}>
-                    Variable Information: {variableInfo.name}
+                    Column Information: {variableInfo.name}
                     <TextField
                         size="small"
                         value={searchTerm}
@@ -230,7 +230,7 @@ const VariableInfo: React.FC<IUiModalVariableInfo> = ({
                 <Stack direction="row" spacing={2}>
                     <Stack direction="column" sx={styles.properties}>
                         <Typography variant="h6" sx={styles.sectionTitle}>
-                            Variable Properties
+                            Column Properties
                         </Typography>
                         <List>
                             {variableAttributes

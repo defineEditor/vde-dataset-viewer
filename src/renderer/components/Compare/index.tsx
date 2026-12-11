@@ -1,6 +1,6 @@
 import React, { useEffect, useContext, useState, useCallback } from 'react';
 import { Box, Button, Stack } from '@mui/material';
-import { useAppSelector, useAppDispatch } from 'renderer/redux/hooks';
+import { useAppSelector, useAppDispatch } from '@redux/hooks';
 import {
     openModal,
     openSnackbar,
@@ -8,14 +8,14 @@ import {
     closeCompare,
     setNewCompareInfo,
     stopCompare,
-} from 'renderer/redux/slices/ui';
-import { mainTaskTypes, modals } from 'misc/constants';
-import Results from 'renderer/components/Compare/Results';
-import AppContext from 'renderer/utils/AppContext';
-import { CompareTask, DatasetDiff, TaskProgress } from 'interfaces/common';
-import { addRecentCompare, setCompareData } from 'renderer/redux/slices/data';
-import CompareProgress from 'renderer/components/Compare/CompareProgress';
-import { getSimpleHash } from 'renderer/utils/getHash';
+} from '@redux/slices/ui';
+import { mainTaskTypes, modals } from '@/misc/constants';
+import Results from '@components/Compare/Results';
+import AppContext from '@utils/AppContext';
+import { CompareTask, DatasetDiff, TaskProgress } from '@interfaces/common';
+import { addRecentCompare, setCompareData } from '@redux/slices/data';
+import CompareProgress from '@components/Compare/CompareProgress';
+import { getSimpleHash } from '@utils/getHash';
 
 const styles = {
     loadingContainer: {
@@ -71,6 +71,12 @@ const Compare: React.FC = () => {
     );
 
     const settings = useAppSelector((state) => state.settings.compare);
+    const viewerPageSize = useAppSelector(
+        (state) => state.settings.viewer.pageSize,
+    );
+    const useReadStatForXptV5 = useAppSelector(
+        (state) => state.settings.other.useReadStatForXptV5,
+    );
 
     const fileBase = useAppSelector(
         (state) => state.data.compare.data[currentCompareId]?.fileBase,
@@ -80,6 +86,9 @@ const Compare: React.FC = () => {
     );
     const fileBaseUi = useAppSelector((state) => state.ui.compare.fileBase);
     const fileCompUi = useAppSelector((state) => state.ui.compare.fileComp);
+    const groupColumnsUi = useAppSelector(
+        (state) => state.ui.compare.groupColumns,
+    );
     const isComparing = useAppSelector(
         (state) => state.ui.compare.info[currentCompareId]?.isComparing,
     );
@@ -144,8 +153,14 @@ const Compare: React.FC = () => {
                 type: mainTaskTypes.COMPARE,
                 fileBase: fileBaseUi,
                 fileComp: fileCompUi,
+                groupColumns: groupColumnsUi,
                 options: newSettings,
-                fileSettings: { encoding: 'default', bufferSize: 10000 },
+                fileSettings: {
+                    encoding: 'default',
+                    bufferSize: 10000,
+                    pageSize: viewerPageSize,
+                    useReadStatForXptV5,
+                },
                 filterData: currentFilter,
             };
             // Initiate info for this compare
@@ -155,6 +170,7 @@ const Compare: React.FC = () => {
                 addRecentCompare({
                     fileBase: fileBaseUi,
                     fileComp: fileCompUi,
+                    groupColumns: groupColumnsUi,
                 }),
             );
 
@@ -245,10 +261,13 @@ const Compare: React.FC = () => {
         dispatch,
         fileBaseUi,
         fileCompUi,
+        groupColumnsUi,
         closeCompareFiles,
         currentFilter,
         settings,
         customSettings,
+        viewerPageSize,
+        useReadStatForXptV5,
     ]);
 
     if (isComparing) {

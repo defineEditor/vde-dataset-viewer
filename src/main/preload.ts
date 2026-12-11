@@ -9,9 +9,9 @@ import {
     NewWindowProps,
     FileWatcherEvent,
     IUiSnackbar,
-} from 'interfaces/common';
-import { ElectronApi, Channels } from 'interfaces/electron.api';
-import getMemoryInfo from 'renderer/utils/getMemoryInfo';
+} from '@interfaces/common';
+import { ElectronApi, Channels } from '@interfaces/electron.api';
+import getMemoryInfo from '@utils/getMemoryInfo';
 
 const openFile: ElectronApi['openFile'] = (mode, fileSettings) =>
     ipcRenderer.invoke('main:openFile', mode, fileSettings);
@@ -24,6 +24,18 @@ const closeFile: ElectronApi['closeFile'] = (fileId, mode) =>
 
 const getMetadata: ElectronApi['getMetadata'] = (fileId, forceReload) =>
     ipcRenderer.invoke('read:getMetadata', fileId, forceReload);
+
+const getFileColumns: ElectronApi['getFileColumns'] = (
+    filePath,
+    encoding,
+    useReadStatForXptV5,
+) =>
+    ipcRenderer.invoke(
+        'read:getFileColumns',
+        filePath,
+        encoding,
+        useReadStatForXptV5,
+    );
 
 const getData: ElectronApi['getData'] = (
     fileId,
@@ -39,6 +51,18 @@ const getData: ElectronApi['getData'] = (
         start,
         length,
         filterColumns,
+        filterData,
+        columns,
+    );
+
+const countFilteredRecords: ElectronApi['countFilteredRecords'] = (
+    fileId,
+    filterData,
+    columns,
+) =>
+    ipcRenderer.invoke(
+        'read:countFilteredRecords',
+        fileId,
         filterData,
         columns,
     );
@@ -62,6 +86,16 @@ const saveLocalStore: ElectronApi['saveLocalStore'] = (localStore) =>
 
 const loadLocalStore: ElectronApi['loadLocalStore'] = () =>
     ipcRenderer.invoke('store:load');
+
+const loadValidationReports: ElectronApi['loadValidationReports'] = () =>
+    ipcRenderer.invoke('store:loadReports');
+
+const saveValidationReport: ElectronApi['saveValidationReport'] = (report) =>
+    ipcRenderer.invoke('store:saveReport', report);
+
+const removeValidationReport: ElectronApi['removeValidationReport'] = (
+    reportId,
+) => ipcRenderer.invoke('store:removeReport', reportId);
 
 const checkForUpdates: ElectronApi['checkForUpdates'] = () =>
     ipcRenderer.invoke('main:checkForUpdates');
@@ -131,6 +165,9 @@ const openDirectoryDialog: ElectronApi['openDirectoryDialog'] = (
 
 const getFilesInfo: ElectronApi['getFilesInfo'] = (filePaths) =>
     ipcRenderer.invoke('main:getFilesInfo', filePaths);
+
+const getFolderFiles: ElectronApi['getFolderFiles'] = (folderPath) =>
+    ipcRenderer.invoke('main:getFolderFiles', folderPath);
 
 const deleteValidationReport: ElectronApi['deleteValidationReport'] = (
     fileName,
@@ -224,6 +261,18 @@ const getDefineXmlContent: ElectronApi['getDefineXmlContent'] = (fileId) =>
 const closeDefineXml: ElectronApi['closeDefineXml'] = (fileId) =>
     ipcRenderer.invoke('main:closeDefineXml', fileId);
 
+const saveDefineXmlAsHtml: ElectronApi['saveDefineXmlAsHtml'] = (
+    filePath,
+    customStylesheetPath,
+) =>
+    typeof customStylesheetPath === 'string'
+        ? ipcRenderer.invoke(
+              'main:saveDefineXmlAsHtml',
+              filePath,
+              customStylesheetPath,
+          )
+        : ipcRenderer.invoke('main:saveDefineXmlAsHtml', filePath);
+
 const openInDefaultApplication: ElectronApi['openInDefaultApplication'] = (
     filePath,
 ) => ipcRenderer.invoke('main:openInDefaultApplication', filePath);
@@ -241,15 +290,23 @@ const searchInPagePrevious: ElectronApi['searchInPagePrevious'] = (
 const clearSearchResults: ElectronApi['clearSearchResults'] = () =>
     ipcRenderer.invoke('main:clearSearchResults');
 
+const openDevTools: ElectronApi['openDevTools'] = () =>
+    ipcRenderer.invoke('main:openDevTools');
+
 contextBridge.exposeInMainWorld('electron', {
     openFile,
     writeToClipboard,
     closeFile,
     getMetadata,
+    getFileColumns,
     getData,
+    countFilteredRecords,
     getUniqueValues,
     saveLocalStore,
     loadLocalStore,
+    loadValidationReports,
+    saveValidationReport,
+    removeValidationReport,
     checkForUpdates,
     downloadUpdate,
     onSaveStore,
@@ -263,6 +320,7 @@ contextBridge.exposeInMainWorld('electron', {
     openFileDialog,
     openDirectoryDialog,
     getFilesInfo,
+    getFolderFiles,
     deleteValidationReport,
     compareValidationReports,
     showValidationLog,
@@ -283,11 +341,13 @@ contextBridge.exposeInMainWorld('electron', {
     openDefineXml,
     getDefineXmlContent,
     closeDefineXml,
+    saveDefineXmlAsHtml,
     openInDefaultApplication,
     searchInPage,
     searchInPageNext,
     searchInPagePrevious,
     clearSearchResults,
+    openDevTools,
     ipcRenderer: {
         sendMessage(channel: Channels, args: unknown[]) {
             ipcRenderer.send(channel, args);

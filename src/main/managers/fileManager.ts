@@ -1,6 +1,6 @@
-import { dialog, IpcMainInvokeEvent } from 'electron';
+import { dialog, IpcMainInvokeEvent, BrowserWindow } from 'electron';
 import DatasetJson from 'js-stream-dataset-json';
-import { DatasetReadStat } from 'js-stream-sas7bdat';
+import { DatasetReadStat, DatasetRData } from 'js-stream-statdata';
 import DatasetXpt from 'xport-js';
 import {
     DataType,
@@ -9,16 +9,20 @@ import {
     ColumnMetadata,
     DatasetJsonMetadata,
     FileInfo,
+    FolderContents,
     InputFileExtension,
     ItemDataArray,
-} from 'interfaces/common';
-import openFile from 'main/openFile';
+    ItemDescription,
+} from '@interfaces/common';
+import openFile, { showOpenDialog } from '@/main/openFile';
 import fs from 'fs';
 import fsPromises from 'fs/promises';
 import Filter from 'js-array-filter';
 import crypto from 'crypto';
 import path from 'path';
-import FileWatcher from 'main/managers/fileWatcher';
+import FileWatcher from '@/main/managers/fileWatcher';
+import { createXptReader } from '@/main/utils/xptReader';
+import { inputFileExtension } from '@/misc/constants';
 
 const getHash = (str: string, lastModified: number): string => {
     const hash = crypto
@@ -30,7 +34,11 @@ const getHash = (str: string, lastModified: number): string => {
 
 class FileManager {
     private openedFiles: {
-        [key: string]: DatasetJson | DatasetXpt | DatasetReadStat;
+        [key: string]:
+            | DatasetJson
+            | DatasetXpt
+            | DatasetReadStat
+            | DatasetRData;
     } = {};
 
     private fileWatcher: FileWatcher = new FileWatcher();
@@ -82,6 +90,7 @@ class FileManager {
             autoReload?: boolean;
             createLockFile?: boolean;
             lockFilePathFilter?: string;
+            useReadStatForXptV5?: boolean;
         },
     ): Promise<IOpenFile> => {
         const {
@@ -92,6 +101,7 @@ class FileManager {
             autoReload,
             createLockFile,
             lockFilePathFilter,
+            useReadStatForXptV5,
         } = fileSettings;
 
         if (folderPath) {
@@ -121,7 +131,8 @@ class FileManager {
             }
             newFile = { path: filePath };
         } else {
-            newFile = await openFile(folderPath);
+            const mainWindow = BrowserWindow.fromWebContents(event.sender);
+            newFile = await openFile(mainWindow, folderPath);
         }
 
         let type: DataType;
@@ -145,11 +156,13 @@ class FileManager {
             };
         }
 
-        // Get last modified time
+        // Get last modified time and file size
         let lastModified = 0;
+        let size = 0;
         try {
             const stats = fs.statSync(newFile.path);
             lastModified = stats.mtime.getTime();
+            size = stats.size;
         } catch (error) {
             return {
                 fileId: '',
@@ -190,6 +203,12 @@ class FileManager {
             case 'xpt':
                 type = 'xpt';
                 break;
+            case 'rdata':
+                type = 'rdata';
+                break;
+            case 'rds':
+                type = 'rds';
+                break;
             default:
                 return {
                     fileId: '',
@@ -199,14 +218,16 @@ class FileManager {
                     lastModified: 0,
                 };
         }
-        let data: DatasetJson | DatasetXpt | DatasetReadStat;
+        let data: DatasetJson | DatasetXpt | DatasetReadStat | DatasetRData;
         try {
             if (type === 'xpt') {
-                data = new DatasetXpt(newFile.path);
+                data = createXptReader(newFile.path, useReadStatForXptV5);
             } else if (
                 ['sas7bdat', 'sav', 'dta', 'zsav', 'por'].includes(type)
             ) {
                 data = new DatasetReadStat(newFile.path);
+            } else if (['rdata', 'rds'].includes(type)) {
+                data = new DatasetRData(newFile.path);
             } else {
                 const updatedEncoding: BufferEncoding =
                     encoding === 'default' ? 'utf8' : encoding;
@@ -267,7 +288,7 @@ class FileManager {
             );
         }
 
-        return { fileId, type, path: newFile.path, lastModified };
+        return { fileId, type, path: newFile.path, lastModified, size };
     };
 
     private createLockFile = async (filePath: string): Promise<string> => {
@@ -344,6 +365,7 @@ class FileManager {
     ): Promise<{
         metadata: DatasetJsonMetadata;
         lastModified: number;
+        size: number;
     } | null> => {
         if (this.openedFiles[fileId]) {
             try {
@@ -357,7 +379,7 @@ class FileManager {
                     metadata =
                         await this.openedFiles[fileId].getMetadata(forceReload);
                 }
-                // Get last modified time
+                // Get last modified time and file size
                 let filePath = '';
                 filePath = this.openedFiles[fileId].filePath;
                 const stats = fs.statSync(filePath);
@@ -366,6 +388,7 @@ class FileManager {
                 return {
                     metadata,
                     lastModified: currentMtime,
+                    size: stats.size,
                 };
             } catch (error) {
                 const filePath = this.openedFiles[fileId].filePath || '';
@@ -377,6 +400,51 @@ class FileManager {
             }
         }
         return null;
+    };
+
+    // get the column metadata of a file without keeping it open
+    public getFileColumns = async (
+        _event: IpcMainInvokeEvent,
+        filePath: string,
+        encoding: BufferEncoding | 'default' = 'utf8',
+        useReadStatForXptV5 = false,
+    ): Promise<ItemDescription[]> => {
+        if (!filePath || !fs.existsSync(filePath)) {
+            throw new Error(`File not found: ${filePath}`);
+        }
+
+        const extension = filePath.split('.').pop()?.toLowerCase();
+        try {
+            let metadata: DatasetJsonMetadata;
+            if (extension === 'xpt') {
+                const reader = createXptReader(filePath, useReadStatForXptV5);
+                metadata =
+                    reader instanceof DatasetXpt
+                        ? await reader.getMetadata('dataset-json1.1')
+                        : await reader.getMetadata();
+            } else if (
+                ['sas7bdat', 'sav', 'dta', 'zsav', 'por'].includes(
+                    extension || '',
+                )
+            ) {
+                metadata = await new DatasetReadStat(filePath).getMetadata();
+            } else if (['rdata', 'rds'].includes(extension || '')) {
+                metadata = await new DatasetRData(filePath).getMetadata();
+            } else if (['json', 'ndjson', 'dsjc'].includes(extension || '')) {
+                const updatedEncoding: BufferEncoding =
+                    encoding === 'default' ? 'utf8' : encoding;
+                metadata = await new DatasetJson(filePath, {
+                    encoding: updatedEncoding,
+                }).getMetadata();
+            } else {
+                throw new Error('File extension not supported');
+            }
+            return metadata.columns;
+        } catch (error) {
+            throw new Error(
+                `Unable to read columns from ${filePath}: ${(error as Error).message}`,
+            );
+        }
     };
 
     public handleGetObservations = async (
@@ -439,6 +507,65 @@ class FileManager {
         return null;
     };
 
+    public handleCountFilteredRecords = async (
+        event: IpcMainInvokeEvent,
+        fileId: string,
+        filterData?: BasicFilter,
+        columns?: ColumnMetadata[],
+    ): Promise<number | null> => {
+        const openedFile = this.openedFiles[fileId];
+        if (!openedFile) {
+            return null;
+        }
+        if (filterData === undefined || columns === undefined) {
+            return null;
+        }
+        try {
+            const filter = new Filter('dataset-json1.1', columns, filterData);
+            if (
+                openedFile instanceof DatasetReadStat ||
+                openedFile instanceof DatasetRData
+            ) {
+                const result = await openedFile.countFilteredRecords({
+                    filter,
+                });
+                return result.totalFilteredRecords;
+            }
+            if (openedFile instanceof DatasetXpt) {
+                let count = 0;
+                // eslint-disable-next-line no-restricted-syntax
+                for await (const row of openedFile.read({
+                    rowFormat: 'array',
+                    roundPrecision: 12,
+                    skipHeader: true,
+                })) {
+                    if (filter.filterRow(row as ItemDataArray)) {
+                        count += 1;
+                    }
+                }
+                return count;
+            }
+            let count = 0;
+            // eslint-disable-next-line no-restricted-syntax
+            for await (const row of openedFile.readRecords({
+                bufferLength: 10000,
+                type: 'array',
+            })) {
+                if (filter.filterRow(row as ItemDataArray)) {
+                    count += 1;
+                }
+            }
+            return count;
+        } catch (error) {
+            const filePath = openedFile.filePath || '';
+            event.sender.send('renderer:snackbarMessage', {
+                type: 'error',
+                message: `Error while counting filtered records for ${filePath}: ${(error as Error).message}`,
+            });
+            return null;
+        }
+    };
+
     public handleGetUniqueValues = async (
         event: IpcMainInvokeEvent,
         fileId: string,
@@ -489,7 +616,9 @@ class FileManager {
             if (multiple) {
                 properties.push('multiSelections');
             }
-            const result = await dialog.showOpenDialog({
+
+            const mainWindow = BrowserWindow.fromWebContents(event.sender);
+            const result = await showOpenDialog(mainWindow, {
                 properties,
                 defaultPath: startFolder,
                 filters,
@@ -506,7 +635,7 @@ class FileManager {
 
     // Open directory dialog
     public openFolder = async (
-        _event: IpcMainInvokeEvent,
+        event: IpcMainInvokeEvent,
         options: {
             multiple?: boolean;
             initialFolder?: string;
@@ -527,7 +656,8 @@ class FileManager {
             if (multiple) {
                 properties.push('multiSelections');
             }
-            const result = await dialog.showOpenDialog({
+            const mainWindow = BrowserWindow.fromWebContents(event.sender);
+            const result = await showOpenDialog(mainWindow, {
                 properties,
                 defaultPath: startFolder,
             });
@@ -541,7 +671,7 @@ class FileManager {
     };
 
     public openDirectoryDialog = async (
-        _event: IpcMainInvokeEvent,
+        event: IpcMainInvokeEvent,
         initialFolder: string | null,
     ): Promise<string | null> => {
         try {
@@ -554,7 +684,8 @@ class FileManager {
                 }
             }
 
-            const result = await dialog.showOpenDialog({
+            const mainWindow = BrowserWindow.fromWebContents(event.sender);
+            const result = await showOpenDialog(mainWindow, {
                 properties: ['openDirectory'],
                 defaultPath: startFolder,
             });
@@ -596,6 +727,10 @@ class FileManager {
                         format = 'ndjson';
                     } else if (parsedPath.ext.toLowerCase() === '.dsjc') {
                         format = 'dsjc';
+                    } else if (parsedPath.ext.toLowerCase() === '.rdata') {
+                        format = 'rdata';
+                    } else if (parsedPath.ext.toLowerCase() === '.rds') {
+                        format = 'rds';
                     } else {
                         format = '';
                     }
@@ -620,6 +755,60 @@ class FileManager {
         );
         const filesInfo = await Promise.all(filesInfoPromises);
         return filesInfo;
+    };
+
+    // List child folders and supported dataset files located directly in a folder
+    public getFolderFiles = async (
+        event: IpcMainInvokeEvent,
+        folderPath: string,
+    ): Promise<FolderContents> => {
+        const resolvedPath = path.resolve(folderPath);
+        const parent = path.dirname(resolvedPath);
+        const parentPath = parent !== resolvedPath ? parent : null;
+        const compareNames = (a: string, b: string) =>
+            a.localeCompare(b, undefined, { sensitivity: 'base' });
+        try {
+            const stats = await fsPromises.stat(resolvedPath);
+            if (!stats.isDirectory()) {
+                return {
+                    folderPath: resolvedPath,
+                    parentPath,
+                    folders: [],
+                    files: [],
+                };
+            }
+            const entries = await fsPromises.readdir(resolvedPath, {
+                withFileTypes: true,
+            });
+            const folders = entries
+                .filter((entry) => entry.isDirectory())
+                .map((entry) => ({
+                    name: entry.name,
+                    fullPath: path.join(resolvedPath, entry.name),
+                }))
+                .sort((a, b) => compareNames(a.name, b.name));
+            const filePaths = entries
+                .filter(
+                    (entry) =>
+                        entry.isFile() &&
+                        (inputFileExtension as readonly string[]).includes(
+                            path.extname(entry.name).slice(1).toLowerCase(),
+                        ),
+                )
+                .map((entry) => path.join(resolvedPath, entry.name))
+                .sort((a, b) =>
+                    compareNames(path.basename(a), path.basename(b)),
+                );
+            const files = await this.getFilesInfo(event, filePaths);
+            return { folderPath: resolvedPath, parentPath, folders, files };
+        } catch (error) {
+            return {
+                folderPath: resolvedPath,
+                parentPath,
+                folders: [],
+                files: [],
+            };
+        }
     };
 
     public getWatcherStats(): { [key: string]: string } {

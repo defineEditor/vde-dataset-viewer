@@ -1,17 +1,21 @@
 import React, { useCallback, useContext, useState } from 'react';
-import { useAppDispatch, useAppSelector } from 'renderer/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import {
     openDataset,
     openSnackbar,
     setDefineFileId,
     setPathname,
-} from 'renderer/redux/slices/ui';
-import { addRecent, setValidatorData } from 'renderer/redux/slices/data';
-import { openNewDataset } from 'renderer/utils/readData';
-import AppContext from 'renderer/utils/AppContext';
-import Follower from 'renderer/components/DragAndDrop/Follower';
-import { paths } from 'misc/constants';
-import { FileInfo } from 'interfaces/common';
+} from '@redux/slices/ui';
+import {
+    addRecent,
+    addRecentDefine,
+    setValidatorData,
+} from '@redux/slices/data';
+import { openNewDataset } from '@utils/readData';
+import AppContext from '@utils/AppContext';
+import Follower from '@components/DragAndDrop/Follower';
+import { paths } from '@/misc/constants';
+import { FileInfo } from '@interfaces/common';
 
 interface Props {
     children: React.ReactNode;
@@ -73,6 +77,8 @@ const DragAndDrop: React.FC<Props> = ({ children }) => {
                         fileExtension === 'sas7bdat' ||
                         fileExtension === 'sav' ||
                         fileExtension === 'zsav' ||
+                        fileExtension === 'rdata' ||
+                        fileExtension === 'rds' ||
                         fileExtension === 'por' ||
                         fileExtension === 'dta' ||
                         fileExtension === 'dsjc'
@@ -122,6 +128,15 @@ const DragAndDrop: React.FC<Props> = ({ children }) => {
                             return;
                         }
 
+                        if (fileInfo.fullPath) {
+                            dispatch(
+                                addRecentDefine({
+                                    filename: fileInfo.filename,
+                                    fullPath: fileInfo.fullPath,
+                                    folder: fileInfo.folder || '',
+                                }),
+                            );
+                        }
                         dispatch(
                             openSnackbar({
                                 type: 'info',

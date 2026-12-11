@@ -1,4 +1,4 @@
-import { IHeaderCell, ISettings } from 'interfaces/common';
+import { IHeaderCell, ISettings } from '@interfaces/common';
 
 // Constants for epoch conversion
 // SAS epoch is January 1, 1960
@@ -29,15 +29,16 @@ export const sasTimeToComponents = (
     sasTime: number,
 ): { hours: string; minutes: string; seconds: string } => {
     const totalSeconds = Math.round(sasTime);
-    const hours = Math.floor(totalSeconds / 3600)
+    const isNegative = totalSeconds < 0;
+    const absSeconds = Math.abs(totalSeconds);
+    const hoursStr = Math.floor(absSeconds / 3600)
         .toString()
         .padStart(2, '0');
-    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const hours = isNegative ? `-${hoursStr}` : hoursStr;
+    const minutes = Math.floor((absSeconds % 3600) / 60)
         .toString()
         .padStart(2, '0');
-    const seconds = Math.floor(totalSeconds % 60)
-        .toString()
-        .padStart(2, '0');
+    const seconds = (absSeconds % 60).toString().padStart(2, '0');
     return { hours, minutes, seconds };
 };
 
@@ -59,8 +60,9 @@ export const componentsToSasTime = (
 // Convert SAS datetime (seconds since 1960-01-01) to JavaScript Date
 export const sasDatetimeToJsDate = (sasDatetime: number): Date => {
     // Convert SAS datetime (seconds since 1960-01-01) to milliseconds since Unix epoch
-    const unixMilliseconds =
-        (sasDatetime - DAYS_BETWEEN_EPOCHS * SECONDS_PER_DAY) * 1000;
+    const unixMilliseconds = Math.round(
+        (sasDatetime - DAYS_BETWEEN_EPOCHS * SECONDS_PER_DAY) * 1000,
+    );
     return new Date(unixMilliseconds);
 };
 
@@ -95,7 +97,9 @@ export const formatDateToDDMONYYYY = (
         const hours = date.getUTCHours().toString().padStart(2, '0');
         const minutes = date.getUTCMinutes().toString().padStart(2, '0');
         const seconds = date.getUTCSeconds().toString().padStart(2, '0');
-        return `${day}${month}${year} ${hours}:${minutes}:${seconds}`;
+        const ms = date.getUTCMilliseconds();
+        const msPart = ms !== 0 ? `.${ms.toString().padStart(3, '0')}` : '';
+        return `${day}${month}${year} ${hours}:${minutes}:${seconds}${msPart}`;
     }
     return `${day}${month}${year}`;
 };
@@ -132,7 +136,7 @@ export const formatDDMONYYYYtoDate = (dateStr: string): Date => {
 
     const month = monthMap[monthStr];
 
-    const date = new Date(year, month, day);
+    const date = new Date(Date.UTC(year, month, day));
 
     // Handle time if present
     if (hasTime && timePart) {
@@ -140,51 +144,99 @@ export const formatDDMONYYYYtoDate = (dateStr: string): Date => {
         date.setUTCHours(tempDate.getUTCHours());
         date.setUTCMinutes(tempDate.getUTCMinutes());
         date.setUTCSeconds(tempDate.getUTCSeconds());
+        date.setUTCMilliseconds(tempDate.getUTCMilliseconds());
     }
 
     return date;
 };
 
-export const handleTransformation = (
+function handleTransformation(
     numericDatetimeType: IHeaderCell['numericDatetimeType'],
     value: string | number | boolean | null,
     dateFormat: ISettings['viewer']['dateFormat'],
-) => {
-    let updatedValue = value;
-    if (numericDatetimeType) {
-        let date: Date | null = null;
-        if (dateFormat === 'ISO8601' || numericDatetimeType === 'time') {
-            if (numericDatetimeType === 'datetime') {
-                // Shift by timezone offset to get UTC time
-                date = new Date(
-                    new Date(value as string).getTime() -
-                        new Date().getTimezoneOffset() * 60 * 1000,
-                );
-            } else if (numericDatetimeType === 'date') {
-                date = new Date(value as string);
-            } else if (numericDatetimeType === 'time') {
-                date = new Date(`2000-01-01T${value}Z`);
+    direction: 'toFormatted' | 'toNumeric',
+): string | number | boolean | null {
+    if (direction === 'toNumeric') {
+        if (value === null || value === undefined || value === '') {
+            return null;
+        }
+        let updatedValue: string | number | boolean | null = value;
+        if (numericDatetimeType) {
+            if (typeof value === 'number') {
+                return value;
             }
-        } else if (dateFormat === 'DDMONYEAR') {
-            date = formatDDMONYYYYtoDate(value as string);
-        }
+            let date: Date | null = null;
+            if (dateFormat === 'ISO8601' || numericDatetimeType === 'time') {
+                if (numericDatetimeType === 'datetime') {
+                    const normalized = String(value).trim().replace(' ', 'T');
+                    const isoString = normalized.endsWith('Z')
+                        ? normalized
+                        : `${normalized}Z`;
+                    date = new Date(isoString);
+                } else if (numericDatetimeType === 'date') {
+                    date = new Date(value as string);
+                } else if (numericDatetimeType === 'time') {
+                    date = new Date(`2000-01-01T${value}Z`);
+                }
+            } else if (dateFormat === 'DDMONYEAR') {
+                date = formatDDMONYYYYtoDate(value as string);
+            }
 
-        if (date === null) {
-            updatedValue = null;
-        } else if (numericDatetimeType === 'datetime') {
-            updatedValue = jsDateToSasDatetime(date);
-        } else if (numericDatetimeType === 'date') {
-            updatedValue = jsDateToSasDate(date);
-        } else if (numericDatetimeType === 'time') {
-            updatedValue = componentsToSasTime(
-                date.getUTCHours(),
-                date.getUTCMinutes(),
-                date.getUTCSeconds(),
-            );
+            if (date === null || Number.isNaN(date.getTime())) {
+                updatedValue = null;
+            } else if (numericDatetimeType === 'datetime') {
+                updatedValue = jsDateToSasDatetime(date);
+            } else if (numericDatetimeType === 'date') {
+                updatedValue = jsDateToSasDate(date);
+            } else if (numericDatetimeType === 'time') {
+                updatedValue = componentsToSasTime(
+                    date.getUTCHours(),
+                    date.getUTCMinutes(),
+                    date.getUTCSeconds(),
+                );
+            }
         }
+        return updatedValue;
     }
-    return updatedValue;
-};
+    if (direction === 'toFormatted') {
+        if (value === null || value === undefined || value === '') {
+            return '';
+        }
+        let updatedValue: string | number | boolean | null = value;
+        if (numericDatetimeType) {
+            // Convert numeric dates to character format
+            if (numericDatetimeType === 'date') {
+                // Convert numeric SAS date to character format
+                const dateValue = sasDateToJsDate(Number(updatedValue));
+                updatedValue =
+                    dateFormat === 'DDMONYEAR'
+                        ? formatDateToDDMONYYYY(dateValue)
+                        : dateValue.toISOString().split('T')[0];
+            } else if (numericDatetimeType === 'time') {
+                // Convert numeric SAS time to character format
+                const { hours, minutes, seconds } = sasTimeToComponents(
+                    Number(updatedValue),
+                );
+                updatedValue = `${hours}:${minutes}:${seconds}`;
+            } else if (numericDatetimeType === 'datetime') {
+                // Convert numeric SAS datetime to character format
+                const datetimeValue = sasDatetimeToJsDate(Number(updatedValue));
+                if (dateFormat === 'DDMONYEAR') {
+                    updatedValue = formatDateToDDMONYYYY(datetimeValue, true);
+                } else {
+                    const ms = datetimeValue.getUTCMilliseconds();
+                    updatedValue = datetimeValue
+                        .toISOString()
+                        .slice(0, ms !== 0 ? -1 : -5)
+                        .replace('T', ' ');
+                }
+            }
+        }
+        return updatedValue;
+    }
+    return value;
+}
+export { handleTransformation };
 
 // Get safe value;
 export const getSafeValue = (
@@ -197,6 +249,7 @@ export const getSafeValue = (
         header.numericDatetimeType,
         rawVal,
         dateFormat,
+        'toNumeric',
     );
     if (val === null) {
         return isStringColumn ? `''` : `null`;

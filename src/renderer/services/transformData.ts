@@ -1,12 +1,12 @@
 /* eslint-disable no-redeclare */
-import { DatasetJsonMetadata, ISettings, ITableRow } from 'interfaces/common';
-import { ItemDataArray } from 'js-stream-dataset-json';
 import {
-    sasDateToJsDate,
-    sasDatetimeToJsDate,
-    formatDateToDDMONYYYY,
-    sasTimeToComponents,
-} from 'renderer/utils/transformUtils';
+    DatasetJsonMetadata,
+    IHeaderCell,
+    ISettings,
+    ITableRow,
+} from '@interfaces/common';
+import { ItemDataArray } from 'js-stream-dataset-json';
+import { handleTransformation } from '@utils/transformUtils';
 
 function transformData(
     data: ItemDataArray[],
@@ -51,12 +51,18 @@ function transformData(
         });
     }
 
-    const numericDateColsToFormat: number[] = [];
-    const numericTimeColsToFormat: number[] = [];
-    const numericDatetimeColsToFormat: number[] = [];
+    const numericDatetimeCols: Record<
+        number,
+        IHeaderCell['numericDatetimeType']
+    > = {};
     if (settings.viewer.applyDateFormat) {
         metadata.columns.forEach((column, index) => {
-            if (!column.displayFormat) {
+            if (
+                !column.displayFormat ||
+                !['integer', 'float', 'double', 'decimal'].includes(
+                    column.dataType,
+                )
+            ) {
                 return;
             }
 
@@ -64,45 +70,24 @@ function transformData(
                 .toUpperCase()
                 .replace(/(.+?)\d*(\.\d*)?$/, '$1');
 
-            // Check for numeric variables with date formats
-            if (
-                ['integer', 'float', 'double', 'decimal'].includes(
-                    column.dataType,
-                ) &&
-                settings.converter.dateFormats.includes(updatedDisplayFormat)
-            ) {
-                numericDateColsToFormat.push(index);
-            }
-
-            // Check for numeric variables with time formats
-            if (
-                ['integer', 'float', 'double', 'decimal'].includes(
-                    column.dataType,
-                ) &&
+            if (settings.converter.dateFormats.includes(updatedDisplayFormat)) {
+                numericDatetimeCols[index] = 'date';
+            } else if (
                 settings.converter.timeFormats.includes(updatedDisplayFormat)
             ) {
-                numericTimeColsToFormat.push(index);
-            }
-
-            // Check for numeric variables with datetime formats
-            if (
-                ['integer', 'float', 'double', 'decimal'].includes(
-                    column.dataType,
-                ) &&
+                numericDatetimeCols[index] = 'time';
+            } else if (
                 settings.converter.datetimeFormats.includes(
                     updatedDisplayFormat,
                 )
             ) {
-                numericDatetimeColsToFormat.push(index);
+                numericDatetimeCols[index] = 'datetime';
             }
         });
     }
 
     const isTransformed =
-        colsToRound.length > 0 ||
-        numericDateColsToFormat.length > 0 ||
-        numericTimeColsToFormat.length > 0 ||
-        numericDatetimeColsToFormat.length > 0;
+        colsToRound.length > 0 || Object.keys(numericDatetimeCols).length > 0;
 
     if (!isTransformed && type === 'array') {
         // Nothing to change
@@ -124,42 +109,20 @@ function transformData(
                 );
             }
 
-            // Convert numeric dates to character format
+            // Convert numeric dates, times, and datetimes to character format
+            const datetimeType = numericDatetimeCols[cellIndex];
             if (
                 settings.viewer.applyDateFormat &&
                 cell != null &&
-                numericDateColsToFormat.includes(cellIndex)
+                cell !== '' &&
+                datetimeType
             ) {
-                // Convert numeric SAS date to character format
-                const dateValue = sasDateToJsDate(Number(cell));
-                newCell =
-                    settings.viewer.dateFormat === 'DDMONYEAR'
-                        ? formatDateToDDMONYYYY(dateValue)
-                        : dateValue.toISOString().split('T')[0];
-            } else if (
-                settings.viewer.applyDateFormat &&
-                cell != null &&
-                numericTimeColsToFormat.includes(cellIndex)
-            ) {
-                // Convert numeric SAS time to character format
-                const { hours, minutes, seconds } = sasTimeToComponents(
-                    Number(cell),
+                newCell = handleTransformation(
+                    datetimeType,
+                    cell,
+                    settings.viewer.dateFormat,
+                    'toFormatted',
                 );
-                newCell = `${hours}:${minutes}:${seconds}`;
-            } else if (
-                settings.viewer.applyDateFormat &&
-                cell != null &&
-                numericDatetimeColsToFormat.includes(cellIndex)
-            ) {
-                // Convert numeric SAS datetime to character format
-                const datetimeValue = sasDatetimeToJsDate(Number(cell));
-                newCell =
-                    settings.viewer.dateFormat === 'DDMONYEAR'
-                        ? formatDateToDDMONYYYY(datetimeValue, true)
-                        : datetimeValue
-                              .toISOString()
-                              .replace('T', ' ')
-                              .split('.')[0];
             }
 
             if (type === 'array') {

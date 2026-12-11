@@ -5,7 +5,7 @@ import React, {
     useContext,
     useMemo,
 } from 'react';
-import { useAppDispatch, useAppSelector } from 'renderer/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import {
     Tabs,
     Tab,
@@ -14,28 +14,29 @@ import {
     Button,
     DialogActions,
     DialogContent,
-    DialogTitle,
     Stack,
 } from '@mui/material';
 import { Theme } from '@mui/material/styles';
-import Configuration from 'renderer/components/Modal/Validator/Configuration';
-import Issues from 'renderer/components/Modal/Validator/Issues';
-import Results from 'renderer/components/Common/ValidationResults';
-import AppContext from 'renderer/utils/AppContext';
+import Configuration from '@components/Modal/Validator/Configuration';
+import Issues from '@components/Modal/Validator/Issues';
+import Results from '@components/Common/ValidationResults';
+import ModalTitle from '@components/Modal/ModalTitle';
+import AppContext from '@utils/AppContext';
 import {
     InputFileExtension,
     IUiModal,
     IUiValidation,
     IUiViewer,
     ValidatorConfig,
-} from 'interfaces/common';
+} from '@interfaces/common';
 import {
     closeModal,
     setValidationModalTab,
     updateValidation,
     setShowIssues,
-} from 'renderer/redux/slices/ui';
-import ValidationProgress from 'renderer/components/Modal/Validator/ValidationProgress';
+} from '@redux/slices/ui';
+import ValidationProgress from '@components/Modal/Validator/ValidationProgress';
+import useLoadValidationReports from '@renderer/hooks/useLoadValidationReports';
 
 const styles = {
     dialog: {
@@ -154,6 +155,8 @@ const Validator: React.FC<IUiModal> = (props: IUiModal) => {
     const currentReportId = useAppSelector(
         (state) => state.ui.validationPage.currentReportId,
     );
+
+    useLoadValidationReports(Boolean(currentReportId));
 
     const validationReport = useAppSelector(
         (state) => state.data.validator.reports[currentReportId || ''] || null,
@@ -284,17 +287,12 @@ const Validator: React.FC<IUiModal> = (props: IUiModal) => {
             onClose={handleClose}
             slotProps={{ paper: { sx: styles.dialog } }}
         >
-            <DialogTitle sx={styles.title}>
-                <Box
-                    sx={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                    }}
-                >
-                    <div>Data Validation</div>
-                </Box>
-            </DialogTitle>
+            <ModalTitle
+                sx={styles.title}
+                title="Data Validation"
+                helpId="VALIDATOR"
+                onClose={handleClose}
+            />
             <DialogContent sx={styles.content}>
                 <Tabs
                     value={validatorTab}

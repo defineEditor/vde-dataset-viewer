@@ -1,7 +1,6 @@
-import initialState, { data, ui, api } from 'renderer/redux/initialState';
-import { IStore, IUi, IApi, IData } from 'interfaces/common';
-import store from 'renderer/redux/store';
-import ApiService from 'renderer/services/ApiService';
+import initialState, { data, ui, api } from '@redux/initialState';
+import { IStore, IUi, IApi, IData, ILocalStore } from '@interfaces/common';
+import store from '@redux/store';
 
 // In case new state slices are added, the previous state will be merged with the new version to add all required attributes
 const mergeDefaults = (
@@ -52,9 +51,11 @@ export const dehydrateState = (state: IStore): IStore => {
         ...data.compare,
         recentCompares: newData.compare.recentCompares,
     };
-    // Remove validation filter and current report
+    // Remove validation filter, loaded reports, and current report
     newData.validator = {
         ...newData.validator,
+        reports: {},
+        reportsLoaded: false,
         reportFilters: {},
         reportData: {},
         selectedFiles: [],
@@ -88,7 +89,11 @@ export const dehydrateState = (state: IStore): IStore => {
     return { ...state, ui: newUi, data: newData, api: newApi };
 };
 
-export const saveStore = async (apiService: ApiService) => {
+interface LocalStoreSaver {
+    saveLocalStore: (localStore: ILocalStore) => Promise<void>;
+}
+
+export const saveStore = async (apiService: LocalStoreSaver) => {
     const state = dehydrateState(store.getState());
     if (state) {
         await apiService.saveLocalStore({

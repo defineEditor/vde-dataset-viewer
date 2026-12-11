@@ -1,24 +1,21 @@
 import React, { useCallback, useEffect, useContext, useRef } from 'react';
-import { useAppDispatch, useAppSelector } from 'renderer/redux/hooks';
-import Button from '@mui/material/Button';
+import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
-import DatasetView from 'renderer/components/DatasetView';
-import AppContext from 'renderer/utils/AppContext';
+import ModalTitle from '@components/Modal/ModalTitle';
+import DatasetView from '@components/DatasetView';
+import AppContext from '@utils/AppContext';
 import {
     DatasetJsonMetadata,
     ITableData,
     IUiModal,
     ITableRow,
-} from 'interfaces/common';
-import { Stack, Typography } from '@mui/material';
+} from '@interfaces/common';
 import { Theme } from '@mui/material/styles';
-import { closeModal, openSnackbar } from 'renderer/redux/slices/ui';
-import ApiService from 'renderer/services/ApiService';
-import useWidth from 'renderer/components/hooks/useWidth';
-import useScrollbarWidth from 'renderer/components/hooks/useScrollbarWidth';
+import { closeModal, openSnackbar } from '@redux/slices/ui';
+import ApiService from '@services/ApiService';
+import useWidth from '@components/hooks/useWidth';
+import useScrollbarWidth from '@components/hooks/useScrollbarWidth';
 
 const styles = {
     dialog: {
@@ -176,6 +173,7 @@ const Developer: React.FC<IUiModal> = (props: IUiModal) => {
         showTypeIcons: false,
         hideRowNumbers: true,
         showLabels: true,
+        showColumnTooltips: false,
     };
 
     return (
@@ -184,13 +182,11 @@ const Developer: React.FC<IUiModal> = (props: IUiModal) => {
             onClose={handleClose}
             slotProps={{ paper: { sx: { ...styles.dialog } } }}
         >
-            <DialogTitle sx={styles.title}>
-                <Stack direction="row" sx={styles.titleStack}>
-                    <Typography variant="h6" sx={styles.label}>
-                        Developer Information
-                    </Typography>
-                </Stack>
-            </DialogTitle>
+            <ModalTitle
+                sx={styles.title}
+                onClose={handleClose}
+                title="Developer Information"
+            />
             <DialogContent sx={styles.content} ref={containerRef}>
                 {developerData && (
                     <DatasetView
@@ -202,11 +198,6 @@ const Developer: React.FC<IUiModal> = (props: IUiModal) => {
                     />
                 )}
             </DialogContent>
-            <DialogActions sx={styles.actions}>
-                <Button onClick={handleClose} color="primary">
-                    Close
-                </Button>
-            </DialogActions>
         </Dialog>
     );
 };

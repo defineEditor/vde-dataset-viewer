@@ -7,20 +7,22 @@ import {
 import type {
     CategoryAutocompleteParams,
     CommandAutocompleteState,
-} from 'interfaces/common';
+} from '@interfaces/common';
 import {
+    filterObjectOptions,
     filterOptions,
     getColumnName,
     getInOperatorValueInput,
     getLastFilterCondition,
     tokenizeQuotedText,
-} from 'renderer/components/hooks/useCommandAutocomplete/utils';
+} from '@components/hooks/useCommandAutocomplete/utils';
 
 const FILTER_CONNECTORS = ['and', 'or'];
 const FILTER_COMPARATORS = {
-    numeric: numberOperators.map((op) => operatorLabels[op] || op),
+    number: numberOperators.map((op) => operatorLabels[op] || op),
     string: stringOperators.map((op) => operatorLabels[op] || op),
     boolean: booleanOperators.map((op) => operatorLabels[op] || op),
+    date: stringOperators.map((op) => operatorLabels[op] || op),
 };
 
 export const getFilterAutocomplete = ({
@@ -96,7 +98,10 @@ export const getFilterAutocomplete = ({
             }
 
             return {
-                options: FILTER_COMPARATORS[columnTypes[columnId] || 'string'],
+                options:
+                    FILTER_COMPARATORS[
+                        columnTypes[columnId.toLowerCase()] || 'string'
+                    ],
                 replaceStart: context.sourceText.length,
                 replaceEnd: context.sourceText.length,
                 insertSuffix: ' ',
@@ -135,7 +140,7 @@ export const getFilterAutocomplete = ({
                 updatedUniqueValueOptions[columnId] !== undefined
             ) {
                 updatedUniqueValueOptions[columnId] = [
-                    '_show_all_values_',
+                    { value: '_show_all_values_', type: 'header' },
                     ...updatedUniqueValueOptions[columnId],
                 ];
             }
@@ -155,7 +160,9 @@ export const getFilterAutocomplete = ({
 
         return {
             options: filterOptions(
-                FILTER_COMPARATORS[columnTypes[columnId] || 'string'],
+                FILTER_COMPARATORS[
+                    columnTypes[columnId.toLowerCase()] || 'string'
+                ],
                 currentFilterPrefix,
             ),
             replaceStart,
@@ -178,7 +185,7 @@ export const getFilterAutocomplete = ({
         updatedUniqueValueOptions[columnId] !== undefined
     ) {
         updatedUniqueValueOptions[columnId] = [
-            '_show_all_values_',
+            { value: '_show_all_values_', type: 'header' },
             ...updatedUniqueValueOptions[columnId],
         ];
     }
@@ -195,15 +202,19 @@ export const getFilterAutocomplete = ({
         }
 
         const selectedValues = new Set(valueInput.selectedValues);
+        // In case of multiple operators, do not show variables
         const availableOptions = (
             updatedUniqueValueOptions[columnId] ?? []
         ).filter(
             (option) =>
-                option === '_show_all_values_' || !selectedValues.has(option),
+                (option.value === '_show_all_values_' &&
+                    option.type === 'header') ||
+                (!selectedValues.has(option.value) &&
+                    option.type !== 'variable'),
         );
 
         return {
-            options: filterOptions(
+            options: filterObjectOptions(
                 availableOptions,
                 valueInput.currentValueSearch,
                 true,
@@ -222,7 +233,7 @@ export const getFilterAutocomplete = ({
 
     if (conditionTokens.length === 3 && !endsWithSpace) {
         return {
-            options: filterOptions(
+            options: filterObjectOptions(
                 updatedUniqueValueOptions[columnId] ?? [],
                 currentFilterPrefix,
                 true,

@@ -22,17 +22,22 @@ import {
     ApiOpenedFileWithMetadata,
     ParsedValidationReport,
     ValidationReportCompare,
+    ValidationRunReport,
     NewWindowProps,
     FileInfo,
+    FolderContents,
     DefineFileInfo,
     DefineXmlContent,
+    SaveDefineHtmlResult,
     FileWatcherEvent,
     RequestReason,
-} from 'interfaces/common';
-import store from 'renderer/redux/store';
-import transformData from 'renderer/services/transformData';
+    ItemDescription,
+} from '@interfaces/common';
+import store from '@redux/store';
+import transformData from '@services/transformData';
+import { dehydrateState } from '@redux/stateUtils';
 import Filter from 'js-array-filter';
-import { setLoadedRecords } from 'renderer/redux/slices/data';
+import { setLoadedRecords } from '@redux/slices/data';
 import {
     startValidation,
     deleteValidationReport,
@@ -40,7 +45,7 @@ import {
     getValidationReport,
     downloadValidationReport,
     showValidationLog,
-} from 'renderer/services/validation';
+} from '@services/validation';
 
 class ApiService {
     // List of opened files with basic information
@@ -57,6 +62,10 @@ class ApiService {
     private openedDefines: DefineFileInfo[] = [];
 
     private openedDefineContents: { [fileId: string]: DefineXmlContent } = {};
+
+    private loadingValidationReportsPromise: Promise<{
+        [id: string]: ValidationRunReport;
+    }> | null = null;
 
     // Open file
     public openFile = async ({
@@ -89,6 +98,7 @@ class ApiService {
                         type: file.type,
                         path: file.path,
                         lastModified: file.lastModified || 0,
+                        size: file.size,
                         compareId,
                     };
                 }
@@ -159,6 +169,7 @@ class ApiService {
                 mode,
                 name: fileData.path,
                 lastModified: fileData.lastModified,
+                size: fileData.size,
                 compareId,
             };
         } else {
@@ -169,6 +180,7 @@ class ApiService {
                 mode,
                 name: fileData.path,
                 lastModified: fileData.lastModified,
+                size: fileData.size,
                 compareId,
             });
         }
@@ -202,6 +214,7 @@ class ApiService {
         const autoReload = settings.viewer.autoReload || false;
         const createLockFile = settings.other.createLockFile || false;
         const lockFilePathFilter = settings.other.lockFilePathFilter || '';
+        const useReadStatForXptV5 = settings.other.useReadStatForXptV5 || false;
 
         const response = await window.electron.openFile('local', {
             encoding,
@@ -211,6 +224,7 @@ class ApiService {
             autoReload,
             createLockFile,
             lockFilePathFilter,
+            useReadStatForXptV5,
         });
         if (response === null) {
             return {
@@ -271,6 +285,7 @@ class ApiService {
         let result: {
             metadata: DatasetJsonMetadata;
             lastModified: number;
+            size?: number;
         } | null;
         if (file.mode === 'remote') {
             result = await this.getMetadataRemote(fileId);
@@ -297,8 +312,11 @@ class ApiService {
 
         // Save metadata
         this.openedFilesMetadata[fileId] = metadata;
-        // Update last modified time
+        // Update last modified time and file size
         file.lastModified = result.lastModified;
+        if (result.size !== undefined) {
+            file.size = result.size;
+        }
 
         return metadata;
     };
@@ -309,6 +327,7 @@ class ApiService {
     ): Promise<{
         metadata: DatasetJsonMetadata;
         lastModified: number;
+        size?: number;
     } | null> => {
         const result = await window.electron.getMetadata(fileId, forceReload);
         return result;
@@ -319,10 +338,12 @@ class ApiService {
     ): Promise<{
         metadata: DatasetJsonMetadata;
         lastModified: number;
+        size?: number;
     } | null> => {
         let result: {
             metadata: DatasetJsonMetadata;
             lastModified: number;
+            size?: number;
         } | null;
         const file = this.openedFiles.find((item) => item.fileId === fileId);
 
@@ -368,6 +389,7 @@ class ApiService {
         filterData?: BasicFilter,
         _requestReason?: RequestReason,
         keepOpenedData: boolean = false,
+        skipStoreUpdate: boolean = false,
     ): Promise<ITableRow[]> => {
         const file = this.openedFiles.find(
             (fileItem) => fileItem.fileId === fileId,
@@ -433,17 +455,19 @@ class ApiService {
             'object',
         ).data;
 
-        // TODO: small datasets can be kept without resettings by default
-        if (!keepOpenedData) {
-            this.openedFilesData = {};
+        if (!skipStoreUpdate) {
+            // TODO: small datasets can be kept without resettings by default
+            if (!keepOpenedData) {
+                this.openedFilesData = {};
+            }
+            this.openedFilesData[fileId] = transformedData;
+
+            store.dispatch(
+                setLoadedRecords({ fileId, records: transformedData.length }),
+            );
         }
-        this.openedFilesData[fileId] = transformedData;
 
-        store.dispatch(
-            setLoadedRecords({ fileId, records: transformedData.length }),
-        );
-
-        return this.openedFilesData[fileId];
+        return transformedData;
     };
 
     private getObservationsLocal = async (
@@ -519,6 +543,31 @@ class ApiService {
             result = filter.filterDataframe(result);
         }
         return result;
+    };
+
+    public countFilteredRecords = async (
+        fileId: string,
+        filterData?: BasicFilter,
+    ): Promise<number | null> => {
+        const file = this.openedFiles.find(
+            (fileItem) => fileItem.fileId === fileId,
+        );
+        if (file === undefined || file.mode === 'remote') {
+            return null;
+        }
+        const metadata = await this.getMetadata(fileId);
+        if (metadata === null) {
+            return null;
+        }
+        try {
+            return await window.electron.countFilteredRecords(
+                fileId,
+                filterData,
+                metadata.columns,
+            );
+        } catch (error) {
+            return null;
+        }
     };
 
     public getUniqueValues = async ({
@@ -775,6 +824,7 @@ class ApiService {
                     type: file.type,
                     path: file.path,
                     lastModified: file.lastModified || 0,
+                    size: file.size,
                     compareId: file.compareId,
                 };
             });
@@ -801,6 +851,18 @@ class ApiService {
             );
         }
         return this.openedFilesMetadata[fileId];
+    };
+
+    // Read column metadata from a file path without opening it in the viewer
+    public getFileColumns = async (
+        filePath: string,
+    ): Promise<ItemDescription[]> => {
+        const { settings } = store.getState();
+        return window.electron.getFileColumns(
+            filePath,
+            settings.other.inEncoding,
+            settings.other.useReadStatForXptV5,
+        );
     };
 
     public getOpenedFileData = (fileId: string): ITableRow[] => {
@@ -1021,6 +1083,29 @@ class ApiService {
         return compareValidationReports(fileNameBase, fileNameComp);
     };
 
+    public loadValidationReports = async (): Promise<{
+        [id: string]: ValidationRunReport;
+    }> => {
+        if (!this.loadingValidationReportsPromise) {
+            this.loadingValidationReportsPromise = window.electron
+                .loadValidationReports()
+                .finally(() => {
+                    this.loadingValidationReportsPromise = null;
+                });
+        }
+        return this.loadingValidationReportsPromise;
+    };
+
+    public saveValidationReport = async (
+        report: ValidationRunReport,
+    ): Promise<void> => {
+        await window.electron.saveValidationReport(report);
+    };
+
+    public removeValidationReport = async (reportId: string): Promise<void> => {
+        await window.electron.removeValidationReport(reportId);
+    };
+
     // Misc
     public getAppVersion = async (): Promise<string> => {
         const result = await window.electron.getAppVersion();
@@ -1032,6 +1117,10 @@ class ApiService {
         position?: 'top' | 'bottom' | 'left' | 'right',
         props?: NewWindowProps,
     ): Promise<void> => {
+        // Save settings to local store, so that new window uses the same settings
+        const state = dehydrateState(store.getState());
+        await this.saveLocalStore({ reduxStore: state });
+        // Open dataset in new window
         await window.electron.openInNewWindow(filePath, position, props);
     };
 
@@ -1073,6 +1162,13 @@ class ApiService {
 
     public getFilesInfo = async (filePaths: string[]): Promise<FileInfo[]> => {
         const result = await window.electron.getFilesInfo(filePaths);
+        return result;
+    };
+
+    public getFolderFiles = async (
+        folderPath: string,
+    ): Promise<FolderContents> => {
+        const result = await window.electron.getFolderFiles(folderPath);
         return result;
     };
 
@@ -1137,6 +1233,19 @@ class ApiService {
         return result;
     };
 
+    public saveDefineXmlAsHtml = async (
+        filePath: string,
+        customStylesheetPath?: string,
+    ): Promise<SaveDefineHtmlResult> => {
+        if (customStylesheetPath === undefined) {
+            return window.electron.saveDefineXmlAsHtml(filePath);
+        }
+        return window.electron.saveDefineXmlAsHtml(
+            filePath,
+            customStylesheetPath,
+        );
+    };
+
     public openFileInDefaultApp = async (filePath: string): Promise<string> => {
         const result = await window.electron.openInDefaultApplication(filePath);
         return result;
@@ -1173,6 +1282,10 @@ class ApiService {
     }> => {
         const result = await window.electron.getDeveloperInfo();
         return result;
+    };
+
+    public openDevTools = async (): Promise<void> => {
+        await window.electron.openDevTools();
     };
 }
 

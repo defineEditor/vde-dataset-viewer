@@ -6,10 +6,10 @@ import React, {
     useContext,
 } from 'react';
 import Filter from 'js-array-filter';
-import { useAppSelector } from 'renderer/redux/hooks';
-import AppContext from 'renderer/utils/AppContext';
-import CommandAutocompleteInput from 'renderer/components/Common/CommandAutocompleteInput';
-import type { DatasetJsonMetadata } from 'interfaces/common';
+import { useAppSelector } from '@redux/hooks';
+import AppContext from '@utils/AppContext';
+import CommandAutocompleteInput from '@components/Common/CommandAutocompleteInput';
+import type { DatasetJsonMetadata, ColumnType } from '@interfaces/common';
 
 const styles = {
     input: {
@@ -23,15 +23,21 @@ const ManualInput: React.FC<{
     datasetName: string;
     fileId: string;
     metadata: DatasetJsonMetadata;
-}> = ({ inputValue, handleSetInputValue, datasetName, fileId, metadata }) => {
+    columnTypes: Record<string, ColumnType>;
+    filterForValidation: Filter;
+}> = ({
+    inputValue,
+    handleSetInputValue,
+    datasetName,
+    fileId,
+    metadata,
+    columnTypes,
+    filterForValidation,
+}) => {
     const { apiService } = useContext(AppContext);
     const [error, setError] = useState(false);
     const [warning, setWarning] = useState(false);
     const settings = useAppSelector((state) => state.settings);
-
-    const filterForValidation = useMemo(() => {
-        return new Filter('dataset-json1.1', metadata.columns, '');
-    }, [metadata.columns]);
 
     const recentFilters = useAppSelector(
         (state) => state.data.filterData.recentFilters,
@@ -63,24 +69,6 @@ const ManualInput: React.FC<{
         () => metadata.columns.map((column) => column.name),
         [metadata.columns],
     );
-
-    const columnTypes = useMemo(() => {
-        const types: Record<string, 'numeric' | 'string' | 'boolean'> = {};
-        metadata.columns.forEach((column) => {
-            if (
-                ['integer', 'float', 'double', 'number'].includes(
-                    column.dataType,
-                )
-            ) {
-                types[column.name] = 'numeric';
-            } else if (['boolean'].includes(column.dataType)) {
-                types[column.name] = 'boolean';
-            } else {
-                types[column.name] = 'string';
-            }
-        });
-        return types;
-    }, [metadata.columns]);
 
     const handleInputChange = useCallback(
         (value: string) => {

@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { ui as initialUi } from 'renderer/redux/initialState';
+import { ui as initialUi } from '@redux/initialState';
 import {
     IUiSnackbar,
     IUiModal,
@@ -15,8 +15,8 @@ import {
     IUiCompare,
     CompareSettings,
     IUiControl,
-} from 'interfaces/common';
-import { paths } from 'misc/constants';
+} from '@interfaces/common';
+import { paths } from '@/misc/constants';
 
 export const uiSlice = createSlice({
     name: 'ui',
@@ -37,6 +37,15 @@ export const uiSlice = createSlice({
             const { fileId } = action.payload;
             // If the current dataset is the opened one, do nothing
             if (state.currentFileId !== fileId) {
+                if (state.currentFileId && state.control[state.currentFileId]) {
+                    state.control[state.currentFileId].search = {
+                        matches: [],
+                        activeMatch: null,
+                    };
+                }
+                if (state.viewer.searchOpen) {
+                    state.viewer.searchOpen = false;
+                }
                 // Set the opened dataset as the current dataset
                 state.currentFileId = fileId;
                 // Initialize control for this file if it doesn't exist
@@ -46,6 +55,7 @@ export const uiSlice = createSlice({
                             row: null,
                             column: null,
                             cellSelection: false,
+                            highlight: true,
                         },
                         select: {
                             row: null,
@@ -59,6 +69,10 @@ export const uiSlice = createSlice({
                         sorting: [],
                         idCols: [],
                         mask: null,
+                        search: {
+                            matches: [],
+                            activeMatch: null,
+                        },
                     };
                 }
                 // Open dataset view
@@ -66,6 +80,16 @@ export const uiSlice = createSlice({
             } else if (state.pathname !== paths.VIEWFILE) {
                 // Open the view page
                 state.pathname = paths.VIEWFILE;
+            }
+            // Clear search results and close search if previously open
+            if (state.viewer.searchOpen) {
+                state.viewer.searchOpen = false;
+            }
+            if (state.control[fileId]) {
+                state.control[fileId].search = {
+                    matches: [],
+                    activeMatch: null,
+                };
             }
         },
         closeDataset: (state, action: PayloadAction<{ fileId: string }>) => {
@@ -81,6 +105,10 @@ export const uiSlice = createSlice({
                 // Close sidebar if it is open
                 if (state.viewer.sidebarOpen) {
                     state.viewer.sidebarOpen = false;
+                }
+                // Close dataset search if it is open
+                if (state.viewer.searchOpen) {
+                    state.viewer.searchOpen = false;
                 }
             }
             // Remove control state for this file
@@ -116,9 +144,11 @@ export const uiSlice = createSlice({
                 row?: number | null;
                 column?: string | null;
                 cellSelection?: boolean;
+                highlight?: boolean;
             }>,
         ) => {
-            const { fileId, row, column, cellSelection } = action.payload;
+            const { fileId, row, column, cellSelection, highlight } =
+                action.payload;
             if (!state.control[fileId]) {
                 return;
             }
@@ -130,6 +160,9 @@ export const uiSlice = createSlice({
             }
             if (cellSelection !== undefined) {
                 state.control[fileId].goTo.cellSelection = cellSelection;
+            }
+            if (highlight !== undefined) {
+                state.control[fileId].goTo.highlight = highlight;
             }
             if (
                 row !== undefined &&
@@ -143,7 +176,32 @@ export const uiSlice = createSlice({
             ) {
                 // Reset the value once both column and cell are selected
                 state.control[fileId].goTo.cellSelection = false;
+                state.control[fileId].goTo.highlight = true;
             }
+        },
+        setSearchResults: (
+            state,
+            action: PayloadAction<{
+                fileId: string;
+                matches: { row: number; column: string }[];
+                activeMatch: { row: number; column: string } | null;
+            }>,
+        ) => {
+            const { fileId, matches, activeMatch } = action.payload;
+            if (!state.control[fileId]) {
+                return;
+            }
+            state.control[fileId].search = { matches, activeMatch };
+        },
+        clearSearchResults: (
+            state,
+            action: PayloadAction<{ fileId: string }>,
+        ) => {
+            const { fileId } = action.payload;
+            if (!state.control[fileId]) {
+                return;
+            }
+            state.control[fileId].search = { matches: [], activeMatch: null };
         },
         setSelect: (
             state,
@@ -283,6 +341,18 @@ export const uiSlice = createSlice({
         },
         toggleSidebar: (state) => {
             state.viewer.sidebarOpen = !state.viewer.sidebarOpen;
+        },
+        toggleDefineSidebar: (state) => {
+            state.viewer.defineSidebarOpen = !state.viewer.defineSidebarOpen;
+        },
+        setDefineSidebarOpen: (state, action: PayloadAction<boolean>) => {
+            state.viewer.defineSidebarOpen = action.payload;
+        },
+        setSearchOpen: (state, action: PayloadAction<boolean>) => {
+            state.viewer.searchOpen = action.payload;
+        },
+        toggleSearch: (state) => {
+            state.viewer.searchOpen = !state.viewer.searchOpen;
         },
         setValidationTab: (
             state,
@@ -460,6 +530,12 @@ export const uiSlice = createSlice({
         setCompareView: (state, action: PayloadAction<IUiCompare['view']>) => {
             state.compare.view = action.payload;
         },
+        setComparePaneMode: (
+            state,
+            action: PayloadAction<IUiCompare['paneMode']>,
+        ) => {
+            state.compare.paneMode = action.payload;
+        },
         setComparePage: (
             state,
             action: PayloadAction<{ compareId: string; page: number }>,
@@ -539,12 +615,14 @@ export const uiSlice = createSlice({
             action: PayloadAction<{
                 fileBase: string;
                 fileComp: string;
+                groupColumns: string[];
                 customSettings?: Partial<CompareSettings>;
             }>,
         ) => {
             state.compare.startCompare = true;
             state.compare.fileBase = action.payload.fileBase;
             state.compare.fileComp = action.payload.fileComp;
+            state.compare.groupColumns = action.payload.groupColumns;
             if (action.payload.customSettings) {
                 state.compare.customSettings = action.payload.customSettings;
             } else {
@@ -606,6 +684,8 @@ export const {
     closeAllModals,
     openModal,
     setGoTo,
+    setSearchResults,
+    clearSearchResults,
     setSelect,
     setPage,
     setDatasetInfoTab,
@@ -621,6 +701,10 @@ export const {
     setFilterInputMode,
     toggleAppBarExpanded,
     toggleSidebar,
+    toggleDefineSidebar,
+    setDefineSidebarOpen,
+    setSearchOpen,
+    toggleSearch,
     updateValidation,
     setValidationReport,
     setValidationTab,
@@ -644,6 +728,7 @@ export const {
     setCompareResultTab,
     setShowAllDifferences,
     setCompareView,
+    setComparePaneMode,
     setComparePage,
     initializeCompare,
     restartCompare,

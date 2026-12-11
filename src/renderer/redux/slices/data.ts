@@ -1,7 +1,8 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { data as initialData } from 'renderer/redux/initialState';
+import { data as initialData } from '@redux/initialState';
 import {
     IRecentFile,
+    IRecentDefineFile,
     BasicFilter,
     ConverterData,
     ValidationRunReport,
@@ -11,10 +12,10 @@ import {
     IUiValidationPage,
     ValidatorData,
     DatasetDiff,
-} from 'interfaces/common';
-import deepEqual from 'renderer/utils/deepEqual';
-import getFolderName from 'renderer/utils/getFolderName';
-import { closeDataset, closeCompare } from 'renderer/redux/slices/ui';
+} from '@interfaces/common';
+import deepEqual from '@utils/deepEqual';
+import getFolderName from '@utils/getFolderName';
+import { closeDataset, closeCompare } from '@redux/slices/ui';
 
 export const dataSlice = createSlice({
     name: 'data',
@@ -49,6 +50,19 @@ export const dataSlice = createSlice({
             state.recentFolders.unshift(folder);
 
             return state;
+        },
+        addRecentDefine: (state, action: PayloadAction<IRecentDefineFile>) => {
+            const index = state.recentDefineFiles.findIndex(
+                (recentFile) => recentFile.fullPath === action.payload.fullPath,
+            );
+
+            if (index !== -1) {
+                state.recentDefineFiles.splice(index, 1);
+            } else if (state.recentDefineFiles.length >= 10) {
+                state.recentDefineFiles.pop();
+            }
+
+            state.recentDefineFiles.unshift(action.payload);
         },
         setFilter: (
             state,
@@ -209,6 +223,13 @@ export const dataSlice = createSlice({
                 [action.payload.id]: action.payload,
             };
         },
+        setValidationReports: (
+            state,
+            action: PayloadAction<{ [id: string]: ValidationRunReport }>,
+        ) => {
+            state.validator.reports = action.payload;
+            state.validator.reportsLoaded = true;
+        },
         removeValidationReport: (
             state,
             action: PayloadAction<{ id: string }>,
@@ -286,19 +307,37 @@ export const dataSlice = createSlice({
         },
         addRecentCompare: (
             state,
-            action: PayloadAction<{ fileBase: string; fileComp: string }>,
+            action: PayloadAction<{
+                fileBase: string;
+                fileComp: string;
+                groupColumns?: string[];
+            }>,
         ) => {
-            const { fileBase, fileComp } = action.payload;
+            const { fileBase, fileComp, groupColumns } = action.payload;
+            const normalizedGroupColumns =
+                groupColumns && groupColumns.length > 0
+                    ? groupColumns
+                    : undefined;
             // Check if already exists
             const index = state.compare.recentCompares.findIndex(
-                (c) => c.fileBase === fileBase && c.fileComp === fileComp,
+                (c) =>
+                    c.fileBase === fileBase &&
+                    c.fileComp === fileComp &&
+                    deepEqual(
+                        c.groupColumns || [],
+                        normalizedGroupColumns || [],
+                    ),
             );
             if (index !== -1) {
                 state.compare.recentCompares.splice(index, 1);
             } else if (state.compare.recentCompares.length >= 20) {
                 state.compare.recentCompares.pop();
             }
-            state.compare.recentCompares.unshift({ fileBase, fileComp });
+            state.compare.recentCompares.unshift({
+                fileBase,
+                fileComp,
+                groupColumns: normalizedGroupColumns,
+            });
         },
     },
     extraReducers: (builder) => {
@@ -328,6 +367,7 @@ export const dataSlice = createSlice({
 
 export const {
     addRecent,
+    addRecentDefine,
     setFilter,
     addRecentCommand,
     resetFilter,
@@ -341,6 +381,7 @@ export const {
     setValidatorData,
     resetValidatorInfo,
     addValidationReport,
+    setValidationReports,
     removeValidationReport,
     setReport,
     setReportFilter,

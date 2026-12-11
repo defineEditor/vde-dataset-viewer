@@ -8,6 +8,27 @@ import React, {
 } from 'react';
 import { Box } from '@mui/material';
 import { Theme } from '@mui/material/styles';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import {
+    Column as IColumn,
+    ColumnDef,
+    ColumnVisibilityState,
+    SortingState as ISortingState,
+    columnOrderingFeature,
+    columnPinningFeature,
+    columnResizingFeature,
+    columnSizingFeature,
+    columnVisibilityFeature,
+    createSortedRowModel,
+    rowSortingFeature,
+    sortFn_alphanumeric as sortFnAlphanumeric,
+    sortFn_basic as sortFnBasic,
+    sortFn_datetime as sortFnDatetime,
+    sortFn_text as sortFnText,
+    tableFeatures,
+    useTable,
+    metaHelper,
+} from '@tanstack/react-table';
 import {
     ITableData,
     ItemType,
@@ -15,44 +36,46 @@ import {
     TableSettings,
     IUiControl,
     TableRowValue,
-} from 'interfaces/common';
-import { useAppTheme } from 'renderer/theme';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { useAppDispatch, useAppSelector } from 'renderer/redux/hooks';
+    ItemDescription,
+    ColumnMeta,
+    ITableRow,
+} from '@interfaces/common';
+import { useAppTheme } from '@renderer/theme';
+import { useAppDispatch, useAppSelector } from '@redux/hooks';
 import {
     openSnackbar,
     setDatasetScrollPosition,
     setDatasetSorting,
-} from 'renderer/redux/slices/ui';
-import View from 'renderer/components/DatasetView/View';
-import useTableHeight from 'renderer/components/DatasetView/useTableHeight';
-import {
-    ColumnDef,
-    getCoreRowModel,
-    useReactTable,
-    getSortedRowModel,
-    SortingState as ISortingState,
-    RowData,
-    VisibilityState,
-    Column as IColumn,
-} from '@tanstack/react-table';
+} from '@redux/slices/ui';
+import View from '@components/DatasetView/View';
+import useTableHeight from '@components/DatasetView/useTableHeight';
 
 const emptySelect = { row: null, column: null };
-const emptyGoTo = { row: null, column: null, cellSelection: false };
+const emptyGoTo = {
+    row: null,
+    column: null,
+    cellSelection: false,
+    highlight: true,
+};
 const emptyArray: unknown[] = [];
 
-declare module '@tanstack/table-core' {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    interface ColumnMeta<TData extends RowData, TValue> {
-        type?: ItemType | 'rowNumber';
-        align?: 'right' | 'left' | 'center' | 'justify';
-        style?: React.CSSProperties;
-    }
-}
-
-interface ITableRow {
-    [key: string]: string | number | boolean | null;
-}
+const datasetFeatures = tableFeatures({
+    rowSortingFeature,
+    columnVisibilityFeature,
+    columnOrderingFeature,
+    columnPinningFeature,
+    columnSizingFeature,
+    columnResizingFeature,
+    sortedRowModel: createSortedRowModel(),
+    sortFns: {
+        alphanumeric: sortFnAlphanumeric,
+        text: sortFnText,
+        datetime: sortFnDatetime,
+        basic: sortFnBasic,
+    },
+    columnMeta: metaHelper<ColumnMeta>(),
+});
+export type DatasetTableFeatures = typeof datasetFeatures;
 
 type HighlightedCells = {
     [columnId: string]: number[];
@@ -68,6 +91,8 @@ type PinningStyle = (theme: Theme) => React.CSSProperties;
 const styles = {
     fullHeight: {
         height: '100%',
+        minHeight: 0,
+        overflow: 'hidden',
     },
 };
 
@@ -80,6 +105,7 @@ interface DatasetViewProps {
         columnId: string,
         value: TableRowValue,
         isHeader?: boolean,
+        data?: { rowNumber?: number | null },
     ) => void;
     currentPage?: number;
     currentMask?: IMask | null;
@@ -96,7 +122,7 @@ interface DatasetViewProps {
 }
 
 const createPinningStyle = (
-    column: IColumn<ITableRow, unknown>,
+    column: IColumn<DatasetTableFeatures, ITableRow, unknown>,
     backgroundColor: string,
     zIndex = 1,
 ): PinningStyle => {
@@ -104,9 +130,9 @@ const createPinningStyle = (
 
     return () => ({
         backgroundColor,
-        left: isPinned === 'left' ? `${column.getStart('left')}px` : undefined,
-        right:
-            isPinned === 'right' ? `${column.getAfter('right')}px` : undefined,
+        left:
+            isPinned === 'start' ? `${column.getStart('start')}px` : undefined,
+        right: isPinned === 'end' ? `${column.getAfter('end')}px` : undefined,
         position: isPinned ? 'sticky' : 'relative',
         zIndex,
     });
@@ -140,8 +166,23 @@ const DatasetView: React.FC<DatasetViewProps> = ({
         (state) => state.ui.control[tableData.fileId]?.showLabels,
     );
 
-    const columns = useMemo<ColumnDef<ITableRow>[]>(() => {
+    const columns = useMemo<
+        ColumnDef<DatasetTableFeatures, ITableRow>[]
+    >(() => {
+        const metadataByName: Record<string, ItemDescription> = {};
+        tableData.metadata.columns.forEach((metadata) => {
+            metadataByName[metadata.name.toLowerCase()] = metadata;
+        });
         const result = tableData.header.map((column) => {
+            // Find variable metadata for the column
+            const columnMetadata = metadataByName[column.id.toLowerCase()];
+            const columnInfo = {
+                name: columnMetadata?.name || column.id,
+                label: columnMetadata?.label,
+                length: columnMetadata?.length,
+                displayFormat: columnMetadata?.displayFormat,
+                dataType: columnMetadata?.dataType,
+            };
             const headerCell: {
                 accessorKey: string;
                 header: string;
@@ -151,8 +192,15 @@ const DatasetView: React.FC<DatasetViewProps> = ({
                     type?: ItemType | 'rowNumber';
                     align?: 'right' | 'left' | 'center' | 'justify';
                     style?: React.CSSProperties;
+                    info?: {
+                        name: string;
+                        label?: string;
+                        length?: number;
+                        displayFormat?: string;
+                        dataType?: string;
+                    };
                 };
-                cell?: ColumnDef<ITableRow>['cell'];
+                cell?: ColumnDef<DatasetTableFeatures, ITableRow>['cell'];
             } = {
                 accessorKey: column.id,
                 header:
@@ -165,6 +213,7 @@ const DatasetView: React.FC<DatasetViewProps> = ({
                     type: column.numericDatetimeType
                         ? 'datetime'
                         : column.type || 'string',
+                    info: columnInfo,
                 },
             };
 
@@ -188,8 +237,10 @@ const DatasetView: React.FC<DatasetViewProps> = ({
             }
 
             if (column.cell) {
-                headerCell.cell =
-                    column.cell as unknown as ColumnDef<ITableRow>['cell'];
+                headerCell.cell = column.cell as unknown as ColumnDef<
+                    DatasetTableFeatures,
+                    ITableRow
+                >['cell'];
             }
             return headerCell;
         });
@@ -209,19 +260,21 @@ const DatasetView: React.FC<DatasetViewProps> = ({
         return result;
     }, [
         tableData.header,
-        settings,
+        tableData.metadata.columns,
+        settings.showLabels,
+        settings.hideRowNumbers,
         reduxShowLabels,
         theme.densitySettings.table.rowNumberWidth,
     ]);
 
     // Create column visibility state based on current mask
-    const columnVisibility = useMemo<VisibilityState>(() => {
+    const columnVisibility = useMemo<ColumnVisibilityState>(() => {
         if (!currentMask || !currentMask.columns.length) {
             // If no mask is applied, all columns are visible
             return {};
         }
 
-        const visibilityState: VisibilityState = {};
+        const visibilityState: ColumnVisibilityState = {};
 
         // Always make row number column visible
         visibilityState['#'] = true;
@@ -295,31 +348,31 @@ const DatasetView: React.FC<DatasetViewProps> = ({
     // Height measurements
     const { tableHeight, viewContainerRef } = useTableHeight();
 
+    const columnPinning = useMemo(
+        () => ({
+            start: pinnedLeftColumnIds,
+            end: emptyArray as string[],
+        }),
+        [pinnedLeftColumnIds],
+    );
+
     // Initial rows;
     const { data } = tableData;
-    const table = useReactTable({
-        data: isLoading ? [] : data,
+    const table = useTable<DatasetTableFeatures, ITableRow>({
+        data: isLoading ? (emptyArray as ITableRow[]) : data,
         columns,
-        getCoreRowModel: getCoreRowModel(),
-        getSortedRowModel: getSortedRowModel(),
+        features: datasetFeatures,
         debugTable: settings.debug,
         columnResizeMode: 'onEnd',
         state: {
             sorting,
             columnVisibility,
-            columnPinning: {
-                left: pinnedLeftColumnIds,
-            },
+            columnPinning,
         },
         onSortingChange: handleSetSorting,
     });
 
-    const rows = useMemo(() => {
-        if (isLoading === false && data.length > 0 && sorting !== undefined) {
-            return table.getRowModel().rows;
-        }
-        return [];
-    }, [table, data, isLoading, sorting]);
+    const { rows } = table.getRowModel();
 
     const visibleColumns = table.getVisibleLeafColumns();
     const visibleColumnIds = useMemo(
@@ -327,13 +380,13 @@ const DatasetView: React.FC<DatasetViewProps> = ({
         [visibleColumns],
     );
     const leftPinnedColumns = table
-        .getLeftVisibleLeafColumns()
+        .getStartVisibleLeafColumns()
         .filter((column) => !settings.hideRowNumbers || column.id !== '#');
     const centerColumns = table.getCenterVisibleLeafColumns();
     const pinningLayoutKey = visibleColumns
         .map(
             (column) =>
-                `${column.id}:${column.getIsPinned()}:${column.getStart('left')}:${column.getAfter('right')}:${column.getSize()}:${column.getIsLastColumn('left')}:${column.getIsFirstColumn('right')}`,
+                `${column.id}:${column.getIsPinned()}:${column.getStart('start')}:${column.getAfter('end')}:${column.getSize()}:${column.getIsLastColumn('start')}:${column.getIsFirstColumn('end')}`,
         )
         .join('|');
 
@@ -486,6 +539,10 @@ const DatasetView: React.FC<DatasetViewProps> = ({
     );
     const [selecting, setSelecting] = useState(false);
     const [startCell, setStartCell] = useState<SelectionAnchor | null>(null);
+
+    useEffect(() => {
+        setHighlightedCells({});
+    }, [data, sorting, currentPage]);
 
     const allRowIndices = useMemo(
         () => Array.from({ length: rows.length }, (_unused, row) => row),
@@ -702,7 +759,11 @@ const DatasetView: React.FC<DatasetViewProps> = ({
 
     // When reloading dataset, save the scroll position and reset it after data is loaded
     const reloadRequested = useAppSelector((state) => state.ui.reloadRequested);
+    const prevReloadRequestedRef = useRef(reloadRequested);
     useEffect(() => {
+        const wasReloadRequested = prevReloadRequestedRef.current;
+        prevReloadRequestedRef.current = reloadRequested;
+
         if (reloadRequested) {
             dispatch(
                 setDatasetScrollPosition({
@@ -711,17 +772,24 @@ const DatasetView: React.FC<DatasetViewProps> = ({
                     offsetX: scrollPosRef.current.offsetX,
                 }),
             );
-        } else if (tableContainerRef?.current) {
-            // In case reload is finished, restore the scroll position
-            requestAnimationFrame(() => {
-                tableContainerRef.current!.scrollTop = scrollPositionY;
-            });
+            return undefined;
         }
+
+        if (wasReloadRequested && tableContainerRef.current) {
+            // In case reload is finished, restore the scroll position
+            const frameId = requestAnimationFrame(() => {
+                if (tableContainerRef.current) {
+                    tableContainerRef.current.scrollTop = scrollPositionY;
+                }
+            });
+            return () => cancelAnimationFrame(frameId);
+        }
+
+        return undefined;
     }, [
         dispatch,
         reloadRequested,
         tableData.fileId,
-        scrollPosRef,
         tableContainerRef,
         scrollPositionY,
     ]);
@@ -872,6 +940,15 @@ const DatasetView: React.FC<DatasetViewProps> = ({
 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
+            const target = event.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
             if (event.ctrlKey && event.altKey && event.key === 'c') {
                 // Ctrl + Alt + C to copy selected cells to clipboard
                 handleCopyToClipboard(!settings.copyWithHeaders);
@@ -937,17 +1014,26 @@ const DatasetView: React.FC<DatasetViewProps> = ({
             isLoading === false &&
             tableHeight > 0
         ) {
-            const row = (goTo.row - 1) % settings.pageSize;
+            const sortedIndex =
+                sorting.length > 0
+                    ? rows.findIndex((item) => item.original['#'] === goTo.row)
+                    : -1;
+            const row =
+                sortedIndex !== -1
+                    ? sortedIndex
+                    : (goTo.row - 1) % settings.pageSize;
+            hasRestoredScrollRef.current = true;
             rowVirtualizer.scrollToIndex(row, { align: 'center' });
             onSetGoTo({ row: null });
-            // Highlight the row number
-            if (!goTo.cellSelection) {
-                handleCellClick(row, '#');
-            } else if (goTo.column !== null && goTo.cellSelection) {
-                // Highlight the cell
-                const columnId = getColumnIdByName(goTo.column);
-                if (columnId !== null) {
-                    handleCellClick(row, columnId);
+            if (goTo.highlight !== false) {
+                // Highlight the row number or cell
+                if (!goTo.cellSelection) {
+                    handleCellClick(row, '#');
+                } else if (goTo.column !== null && goTo.cellSelection) {
+                    const columnId = getColumnIdByName(goTo.column);
+                    if (columnId !== null) {
+                        handleCellClick(row, columnId);
+                    }
                 }
             }
         }
@@ -955,6 +1041,9 @@ const DatasetView: React.FC<DatasetViewProps> = ({
         goTo.row,
         goTo.column,
         goTo.cellSelection,
+        goTo.highlight,
+        sorting.length,
+        rows,
         rowVirtualizer,
         dispatch,
         tableData.header,
@@ -975,6 +1064,7 @@ const DatasetView: React.FC<DatasetViewProps> = ({
                 (column) => column.id === columnId,
             );
 
+            hasRestoredScrollRef.current = true;
             if (centerColumnIndex !== -1) {
                 columnVirtualizer.scrollToIndex(centerColumnIndex, {
                     align: 'center',
@@ -982,7 +1072,11 @@ const DatasetView: React.FC<DatasetViewProps> = ({
             }
             onSetGoTo({ column: null });
             // Highlight the column
-            if (!goTo.cellSelection && columnId !== null) {
+            if (
+                goTo.highlight !== false &&
+                !goTo.cellSelection &&
+                columnId !== null
+            ) {
                 handleColumnSelect(columnId);
             }
         }
@@ -991,6 +1085,7 @@ const DatasetView: React.FC<DatasetViewProps> = ({
         goTo.column,
         goTo.row,
         goTo.cellSelection,
+        goTo.highlight,
         tableData.header,
         tableData.fileId,
         columnVirtualizer,
@@ -1043,10 +1138,35 @@ const DatasetView: React.FC<DatasetViewProps> = ({
         onSetSelect,
     ]);
 
-    const updatedSettings = {
-        ...settings,
-        height: tableHeight,
-    };
+    const reduxSearchMatches = useAppSelector(
+        (state) => state.ui.control[tableData.fileId]?.search?.matches,
+    );
+    const reduxActiveSearchMatch = useAppSelector(
+        (state) => state.ui.control[tableData.fileId]?.search?.activeMatch,
+    );
+
+    const searchMatchSet = useMemo(() => {
+        if (!reduxSearchMatches || reduxSearchMatches.length === 0) {
+            return null;
+        }
+        const set = new Set<string>();
+        reduxSearchMatches.forEach((match) => {
+            set.add(`${match.row}#${match.column}`);
+        });
+        return set;
+    }, [reduxSearchMatches]);
+
+    const activeSearchMatchKey = reduxActiveSearchMatch
+        ? `${reduxActiveSearchMatch.row}#${reduxActiveSearchMatch.column}`
+        : null;
+
+    const updatedSettings = useMemo(
+        () => ({
+            ...settings,
+            height: tableHeight,
+        }),
+        [settings, tableHeight],
+    );
 
     const handleProfileRender = useCallback(
         (
@@ -1109,6 +1229,8 @@ const DatasetView: React.FC<DatasetViewProps> = ({
             filteredColumns={filteredColumns}
             headerPinningStyles={headerPinningStyles}
             bodyPinningStyles={bodyPinningStyles}
+            searchMatches={searchMatchSet}
+            activeSearchMatch={activeSearchMatchKey}
         />
     );
 

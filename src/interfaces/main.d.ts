@@ -1,7 +1,7 @@
 import { UpdateCheckResult } from 'electron-updater';
-import { DatasetMetadata, ItemDataArray } from 'interfaces/datasetJson';
+import { DatasetMetadata, ItemDataArray } from '@interfaces/datasetJson';
 import { BasicFilter } from 'js-array-filter';
-import { mainTaskTypes } from 'misc/constants';
+import { mainTaskTypes, inputFileExtension } from '@/misc/constants';
 
 export interface SettingsConverter {
     threads: number;
@@ -32,16 +32,7 @@ export interface ICheckUpdateResult {
 
 export type OutputFormat = 'DJ1.1' | 'DNJ1.1' | 'DJC1.1' | 'CSV';
 export type OutputFileExtension = 'json' | 'ndjson' | 'dsjc' | 'csv';
-export type InputFileExtension =
-    | 'xpt'
-    | 'sas7bdat'
-    | 'sav'
-    | 'dta'
-    | 'zsav'
-    | 'por'
-    | 'json'
-    | 'ndjson'
-    | 'dsjc';
+export type InputFileExtension = (typeof inputFileExtension)[number];
 
 export interface DefineFileInfo {
     fileId: string;
@@ -64,6 +55,18 @@ export interface FileInfo {
     datasetJsonVersion?: string;
 }
 
+export interface FolderEntry {
+    name: string;
+    fullPath: string;
+}
+
+export interface FolderContents {
+    folderPath: string;
+    parentPath: string | null;
+    folders: FolderEntry[];
+    files: FileInfo[];
+}
+
 export interface ConvertedFileInfo extends FileInfo {
     outputName: string;
 }
@@ -71,7 +74,6 @@ export interface ConvertedFileInfo extends FileInfo {
 // Diff interfaces
 export interface CompareSettings {
     tolerance: number;
-    idColumns: string[];
     maxDiffCount: number;
     maxColumnDiffCount: number;
     ignorePattern: string;
@@ -84,6 +86,8 @@ export interface CompareSettings {
 export interface CompareFileSettings {
     encoding: BufferEncoding | 'default';
     bufferSize: number;
+    pageSize?: number;
+    useReadStatForXptV5?: boolean;
 }
 
 export interface MetadataDiff {
@@ -115,6 +119,7 @@ export interface DataDiffRow {
     diff?: {
         [columnName: string]: [ItemDataArray[number], ItemDataArray[number]];
     };
+    groupValues?: ItemDataArray;
 }
 
 export interface DataDiff {
@@ -135,6 +140,17 @@ export interface DiffSummary {
     colsWithMetadataDiffs: number;
     colsWithDataDiffs: number;
     colsWithoutDiffs: number;
+    groupOrderIssues: {
+        base: boolean;
+        compare: boolean;
+    };
+}
+
+export interface GroupPageRange {
+    baseStart: number;
+    baseLength: number;
+    compStart: number;
+    compLength: number;
 }
 
 export interface DatasetDiff {
@@ -142,10 +158,12 @@ export interface DatasetDiff {
     data: DataDiff;
     summary: DiffSummary;
     settings: CompareSettings;
+    groupColumns: string[];
     pageMaps: {
         base: number[];
         comp: number[];
     };
+    groupPageMaps?: GroupPageRange[];
 }
 
 // Task interfaces
@@ -173,6 +191,7 @@ export interface ConvertTaskOptions extends SettingsConverter {
     updateMetadata: boolean;
     metadata: Partial<DatasetMetadata>;
     appVersion?: string;
+    useReadStatForXptV5?: boolean;
 }
 
 export interface ConvertTask {
@@ -209,6 +228,7 @@ export interface CompareTask {
     type: typeof mainTaskTypes.COMPARE;
     fileBase: string;
     fileComp: string;
+    groupColumns: string[];
     filterData: BasicFilter | null;
     options: CompareSettings;
     fileSettings: CompareFileSettings;
@@ -251,6 +271,7 @@ export interface CompareProcessTask {
     webContentsId: string;
     fileBase: string;
     fileComp: string;
+    groupColumns: string[];
     filterData: BasicFilter | null;
     options: CompareSettings;
     fileSettings: CompareFileSettings;
@@ -361,6 +382,7 @@ export interface NewWindowProps {
     compare?: {
         path1: string;
         path2: string;
+        groupColumns?: string[];
     };
 }
 

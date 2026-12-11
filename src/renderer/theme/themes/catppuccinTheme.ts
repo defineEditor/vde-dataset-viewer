@@ -3,8 +3,11 @@ import type {
     Theme as MuiTheme,
     ThemeOptions as MuiThemeOptions,
 } from '@mui/material/styles';
-import { ResolvedThemeMode } from 'interfaces/theme';
-import { compositeOverBackground } from 'renderer/theme/themes/utils';
+import { ResolvedThemeMode } from '@interfaces/theme';
+import {
+    compositeOverBackground,
+    buildSearchTableColors,
+} from '@renderer/theme/themes/utils';
 
 const buildCatppuccinGrey = (
     mode: ResolvedThemeMode,
@@ -107,6 +110,7 @@ const createCatppuccinPalette = (
                 isDarkMode ? 0.82 : 0.56,
                 backgroundDefault,
             ),
+            ...buildSearchTableColors(success, isDarkMode, backgroundDefault),
             pinShadow: alpha('#0f0f17', isDarkMode ? 0.72 : 0.24),
             resizeHandle: alpha(edgeColor, isDarkMode ? 0.7 : 0.45),
         },

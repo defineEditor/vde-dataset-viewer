@@ -4,6 +4,7 @@ import React, {
     useCallback,
     useContext,
     useMemo,
+    useRef,
 } from 'react';
 import Stack from '@mui/material/Stack';
 import Paper from '@mui/material/Paper';
@@ -18,11 +19,11 @@ import {
     ISettings,
     BasicFilter,
     RequestReason,
-} from 'interfaces/common';
-import DatasetView from 'renderer/components/DatasetView';
-import ContextMenu from 'renderer/components/DatasetView/ContextMenu';
-import AppContext from 'renderer/utils/AppContext';
-import { useAppSelector, useAppDispatch } from 'renderer/redux/hooks';
+} from '@interfaces/common';
+import DatasetView from '@components/DatasetView';
+import ContextMenu from '@components/DatasetView/ContextMenu';
+import AppContext from '@utils/AppContext';
+import { useAppSelector, useAppDispatch } from '@redux/hooks';
 import {
     openSnackbar,
     setPage,
@@ -31,22 +32,28 @@ import {
     setGoTo,
     setSelect,
     setReloadRequested,
-} from 'renderer/redux/slices/ui';
-import { resetFilter } from 'renderer/redux/slices/data';
-import { getData } from 'renderer/utils/readData';
-import estimateWidth from 'renderer/utils/estimateWidth';
-import deepEqual from 'renderer/utils/deepEqual';
-import DatasetSidebar from 'renderer/components/DatasetView/Sidebar';
-import getIssueAnnotations from 'renderer/utils/getIssueAnnotations';
-import BottomToolbar from 'renderer/components/ViewDataset/BottomToolbar';
-import ApiService from 'renderer/services/ApiService';
+} from '@redux/slices/ui';
+import { resetFilter } from '@redux/slices/data';
+import { getData } from '@utils/readData';
+import estimateWidth from '@utils/estimateWidth';
+import deepEqual from '@utils/deepEqual';
+import DatasetSidebar from '@components/DatasetView/Sidebar';
+import getIssueAnnotations from '@utils/getIssueAnnotations';
+import BottomToolbar from '@components/ViewDataset/BottomToolbar';
+import ApiService from '@services/ApiService';
+import useLoadValidationReports from '@renderer/hooks/useLoadValidationReports';
 
 const styles = {
     main: {
-        flex: '1 1 auto',
+        flex: '1 1 0%',
+        minHeight: 0,
+        overflow: 'hidden',
     },
     table: {
-        height: '100%',
+        flex: '1 1 0%',
+        minHeight: 0,
+        overflow: 'hidden',
+        position: 'relative',
     },
 };
 
@@ -140,24 +147,24 @@ const readDataset = async (
             showLabels,
             settings.other.compactMode,
         );
-        if (requestReason === 'filterChange') {
+        if (currentFilter !== null) {
             // Mark filtered columns
-            if (currentFilter !== null) {
-                const filteredColumns = currentFilter.conditions.map(
-                    (c) => c.variable,
-                );
-                newData.header = newData.header.map((col) => {
-                    return {
-                        ...col,
-                        isFiltered: filteredColumns.includes(col.id),
-                    };
-                });
-            }
-            if (currentFilter !== null && newData.data.length < pageSize) {
-                setTotalRecords(newData.data.length);
-            } else {
-                setTotalRecords(newData.metadata.records);
-            }
+            const filteredColumns = currentFilter.conditions.map(
+                (c) => c.variable,
+            );
+            newData.header = newData.header.map((col) => {
+                return {
+                    ...col,
+                    isFiltered: filteredColumns.includes(col.id),
+                };
+            });
+        }
+        if (currentFilter !== null) {
+            // As filter returns maximum page size, we need to cap the total records to the page size
+            // In reality there can be more records
+            setTotalRecords(newData.data.length);
+        } else {
+            setTotalRecords(newData.metadata.records);
         }
         const endTime = performance.now();
         const timeLapsed = ((endTime - startTime) / 1000).toFixed(2);
@@ -167,9 +174,6 @@ const readDataset = async (
                 message: `${newData.data.length} record${newData.data.length === 1 ? '' : 's'} ${requestReason === 'filterChange' ? 'filtered' : 'loaded'}. (${timeLapsed}s)`,
             }),
         );
-        if (['reload', 'initial'].includes(requestReason)) {
-            setTotalRecords(newData.metadata.records);
-        }
         setTable(newData);
     }
     setIsLoading(false);
@@ -191,10 +195,22 @@ const DatasetContainer: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [table, setTable] = useState<ITableData | null>(null);
     const [totalRecords, setTotalRecords] = useState(0);
+    const [totalFilteredRecords, setTotalFilteredRecords] = useState<
+        number | null
+    >(null);
+    const [isCountingFilteredRecords, setIsCountingFilteredRecords] =
+        useState(false);
+    const countRequestIdRef = useRef(0);
 
     const currentFilter = useAppSelector(
         (state) => state.data.filterData.currentFilter[currentFileId] || null,
     );
+
+    useEffect(() => {
+        countRequestIdRef.current += 1;
+        setTotalFilteredRecords(null);
+        setIsCountingFilteredRecords(false);
+    }, [currentFileId, currentFilter, table?.data]);
 
     const [contextMenu, setContextMenu] = useState<{
         position: { top: number; left: number };
@@ -527,6 +543,8 @@ const DatasetContainer: React.FC = () => {
         (state) => state.ui.validationPage.currentReportId,
     );
 
+    useLoadValidationReports(Boolean(currentReportId));
+
     const reportData: ParsedValidationReport | null = useAppSelector(
         (state) =>
             state.data.validator.reportData[currentReportId || ''] || null,
@@ -581,6 +599,39 @@ const DatasetContainer: React.FC = () => {
         currentFilter,
     ]);
 
+    const canCountFilteredRecords =
+        currentFilter !== null &&
+        table !== null &&
+        table.metadata.records > pageSize &&
+        table.data.length >= pageSize;
+
+    const handleCountFilteredRecords = useCallback(async () => {
+        if (
+            !currentFileId ||
+            currentFilter === null ||
+            apiService === null ||
+            isCountingFilteredRecords
+        ) {
+            return;
+        }
+        countRequestIdRef.current += 1;
+        const requestId = countRequestIdRef.current;
+        setIsCountingFilteredRecords(true);
+        try {
+            const count = await apiService.countFilteredRecords(
+                currentFileId,
+                currentFilter,
+            );
+            if (countRequestIdRef.current === requestId && count !== null) {
+                setTotalFilteredRecords(count);
+            }
+        } finally {
+            if (countRequestIdRef.current === requestId) {
+                setIsCountingFilteredRecords(false);
+            }
+        }
+    }, [apiService, currentFileId, currentFilter, isCountingFilteredRecords]);
+
     if (table === null || currentFileId !== table.fileId) {
         return null;
     }
@@ -614,12 +665,16 @@ const DatasetContainer: React.FC = () => {
                     />
                 </Paper>
                 <BottomToolbar
-                    totalRecords={totalRecords}
+                    totalRecords={totalFilteredRecords ?? totalRecords}
+                    totalFilteredRecords={totalFilteredRecords}
                     page={page}
                     pageSize={pageSize}
                     records={table.metadata.records}
                     onPageChange={handleChangePage}
                     disablePagination={currentFilter !== null}
+                    canCountFilteredRecords={canCountFilteredRecords}
+                    isCountingFilteredRecords={isCountingFilteredRecords}
+                    onCountFilteredRecords={handleCountFilteredRecords}
                     issuesByRow={issueAnnotations?.byRow || null}
                     showIssues={showIssues}
                 />

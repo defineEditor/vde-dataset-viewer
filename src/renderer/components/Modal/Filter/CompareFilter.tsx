@@ -1,13 +1,14 @@
 import React, { useContext } from 'react';
-import { useAppDispatch, useAppSelector } from 'renderer/redux/hooks';
-import AppContext from 'renderer/utils/AppContext';
-import { IUiModalFilter, ITableRow } from 'interfaces/common';
-import FilterBody from 'renderer/components/Modal/Filter/FilterBody';
-import { closeModal } from 'renderer/redux/slices/ui';
+import { useAppDispatch, useAppSelector } from '@redux/hooks';
+import AppContext from '@utils/AppContext';
+import { IUiModalFilter, ITableRow } from '@interfaces/common';
+import FilterBody from '@components/Modal/Filter/FilterBody';
+import { closeModal } from '@redux/slices/ui';
 
 const CompareFilter: React.FC<IUiModalFilter> = ({
     type,
     filterType,
+    data: _modalData,
 }: IUiModalFilter) => {
     const { apiService } = useContext(AppContext);
     const dispatch = useAppDispatch();
@@ -78,7 +79,6 @@ const CompareFilter: React.FC<IUiModalFilter> = ({
             type={type}
             filterType={filterType}
             currentBasicFilter={currentBasicFilter}
-            data={data}
             metadata={metadata}
             dataset={dataset}
             loadedRecords={loadedRecords}

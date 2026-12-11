@@ -1,12 +1,22 @@
-import { IpcMainInvokeEvent } from 'electron';
-import { DefineFileInfo, DefineXmlContent } from 'interfaces/common';
+import {
+    IpcMainInvokeEvent,
+    BrowserWindow,
+    dialog,
+    SaveDialogOptions,
+} from 'electron';
 import parseDefineXml from 'parse-define-xml';
 import fs from 'fs';
 import fsPromises from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
 import readline from 'readline';
-import openFile from 'main/openFile';
+import {
+    DefineFileInfo,
+    DefineXmlContent,
+    SaveDefineHtmlResult,
+} from '@interfaces/common';
+import openFile from '@/main/openFile';
+import saveUsingStylesheet from '@/main/utils/saveUsingStylesheet';
 
 const getHash = (str: string): string => {
     const timestamp = Date.now();
@@ -20,8 +30,13 @@ const getHash = (str: string): string => {
 class DefineXmlManager {
     private openedXmlFiles: { [fileId: string]: DefineFileInfo } = {};
 
-    constructor() {
+    private resourcesPath: string;
+
+    constructor(resourcesPath?: string) {
         this.openedXmlFiles = {};
+        this.resourcesPath =
+            resourcesPath ||
+            path.join(__dirname, path.normalize('../../../assets'));
     }
 
     /**
@@ -133,13 +148,14 @@ class DefineXmlManager {
      * Does NOT parse the full XML content, only reads ODM attributes
      */
     public openDefineXml = async (
-        _event: IpcMainInvokeEvent,
+        event: IpcMainInvokeEvent,
         filePath?: string,
     ): Promise<DefineFileInfo | null> => {
         // If the file is not specified, allow user to select via dialog
         let definePath: string = filePath || '';
+        const mainWindow = BrowserWindow.fromWebContents(event.sender);
         if (!filePath) {
-            const newPath = await openFile(undefined, [
+            const newPath = await openFile(mainWindow, undefined, [
                 {
                     name: 'Define-XML',
                     extensions: ['xml'],
@@ -235,6 +251,58 @@ class DefineXmlManager {
             return true;
         }
         return false;
+    };
+
+    /**
+     * Prompts the user for a destination path and exports the Define-XML file
+     * as plain HTML using an XSLT stylesheet in a hidden BrowserWindow.
+     */
+    public saveDefineXmlAsHtml = async (
+        event: IpcMainInvokeEvent,
+        filePath: string,
+        customStylesheetPath?: string,
+    ): Promise<SaveDefineHtmlResult> => {
+        if (!filePath || !fs.existsSync(filePath)) {
+            return {
+                error: `Define-XML file not found: ${filePath}`,
+            };
+        }
+
+        try {
+            const mainWindow = event.sender
+                ? BrowserWindow.fromWebContents(event.sender)
+                : null;
+            const parsedPath = path.parse(filePath);
+            const dialogOptions: SaveDialogOptions = {
+                title: 'Save Define-XML as HTML',
+                defaultPath: path.join(
+                    parsedPath.dir,
+                    `${parsedPath.name}.html`,
+                ),
+                filters: [{ name: 'HTML', extensions: ['html'] }],
+            };
+
+            const { canceled, filePath: savePath } = mainWindow
+                ? await dialog.showSaveDialog(mainWindow, dialogOptions)
+                : await dialog.showSaveDialog(dialogOptions);
+
+            if (canceled || !savePath) {
+                return { canceled: true };
+            }
+
+            await saveUsingStylesheet({
+                definePath: filePath,
+                savePath,
+                stylesheetsDir: path.join(this.resourcesPath, 'stylesheets'),
+                customStylesheetPath,
+            });
+
+            return { savedPath: savePath };
+        } catch (error) {
+            return {
+                error: `Failed to save Define-XML as HTML: ${error instanceof Error ? error.message : String(error)}`,
+            };
+        }
     };
 }
 

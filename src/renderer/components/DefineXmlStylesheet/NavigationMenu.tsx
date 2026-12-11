@@ -1,11 +1,11 @@
 import React, { useState, useCallback } from 'react';
-import { DefineXmlContent } from 'interfaces/defineXml';
+import { DefineXmlContent } from '@interfaces/defineXml';
 import {
     DefineStylesheetSection as Section,
     Define20,
     Define21,
     SettingsDefine,
-} from 'interfaces/common';
+} from '@interfaces/common';
 import {
     getMetaDataVersion,
     getItemGroupDefs,
@@ -15,13 +15,16 @@ import {
     getTranslatedText,
     getMethodDefs,
     getCommentDefs,
-} from 'renderer/components/DefineXmlStylesheet/utils/defineXmlHelpers';
+} from '@components/DefineXmlStylesheet/utils/defineXmlHelpers';
 
 interface NavigationMenuProps {
     content: DefineXmlContent;
     settings: SettingsDefine;
     activeSection: Section;
     onNavigate: (section: Section) => void;
+    onOpenFile: (
+        event: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
+    ) => void;
 }
 
 // Unicode characters for bullets (matching XSLT)
@@ -35,6 +38,7 @@ const NavigationMenu: React.FC<NavigationMenuProps> = ({
     settings,
     activeSection: _activeSection,
     onNavigate,
+    onOpenFile,
 }) => {
     const [openSections, setOpenSections] = useState<Record<string, boolean>>({
         arm: false,
@@ -150,8 +154,7 @@ const NavigationMenu: React.FC<NavigationMenuProps> = ({
                 <a
                     className="external tocItem"
                     href={leaf.xlink_href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    onClick={onOpenFile}
                 >
                     {title}
                 </a>

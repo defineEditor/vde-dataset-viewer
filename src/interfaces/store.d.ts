@@ -1,4 +1,4 @@
-import { BasicFilter, IApiStudy, IApiStudyDataset } from 'interfaces/api';
+import { BasicFilter, IApiStudy, IApiStudyDataset } from '@interfaces/api';
 import {
     ICheckUpdateResult,
     SettingsConverter,
@@ -9,11 +9,12 @@ import {
     DefineFileInfo,
     DatasetDiff,
     CompareSettings,
-} from 'interfaces/main';
-import { ParsedValidationReport } from 'interfaces/core.report';
-import { modals, ModalType, AllowedPathnames } from 'misc/constants';
-import { ConversionConfig } from 'interfaces/converter';
-import { ThemeModePreference, ThemePalette } from 'interfaces/theme';
+} from '@interfaces/main';
+import { ParsedValidationReport } from '@interfaces/core.report';
+import { modals, ModalType, AllowedPathnames } from '@/misc/constants';
+import { ConversionConfig } from '@interfaces/converter';
+import { ThemeModePreference, ThemePalette } from '@interfaces/theme';
+import { HelpModalId } from '@/misc/help';
 
 export interface IMask {
     name: string;
@@ -32,6 +33,8 @@ export type ClipboardCopyFormat = 'tab' | 'csv' | 'json';
 
 export interface SettingsDefine {
     stylesheetShowComments: boolean;
+    useCustomStylesheet: boolean;
+    customStylesheetPath: string;
 }
 
 export interface SettingsViewer {
@@ -47,6 +50,7 @@ export interface SettingsViewer {
     showTypeIcons: boolean;
     copyWithHeaders: boolean;
     showLabels: boolean;
+    showColumnTooltips: boolean;
     debug: boolean;
     autoReload: boolean;
 }
@@ -74,6 +78,7 @@ export interface ISettings {
         disableUiAnimation: boolean;
         createLockFile: boolean;
         lockFilePathFilter: string;
+        useReadStatForXptV5: boolean;
     };
     compare: CompareSettings;
 }
@@ -92,8 +97,6 @@ export interface IUiModalGeneral extends IUiModalBase {
         | typeof modals.COMMANDLINE
         | typeof modals.GOTO
         | typeof modals.DATASETINFO
-        | typeof modals.FILTER
-        | typeof modals.VARIABLEINFO
         | typeof modals.MASK
         | typeof modals.SORTING
         | typeof modals.IDCOLUMNS
@@ -101,6 +104,13 @@ export interface IUiModalGeneral extends IUiModalBase {
         | typeof modals.SELECTCOMPARE
         | typeof modals.DEVELOPER;
     data: {};
+}
+
+export interface IUiModalHelp extends IUiModalBase {
+    type: typeof modals.HELP;
+    data: {
+        helpId: HelpModalId;
+    };
 }
 
 export interface IUiModalEditApi extends IUiModalBase {
@@ -131,6 +141,7 @@ export interface IUiModalFilter extends IUiModalBase {
 export type IUiModal =
     | IUiModalAppUpdate
     | IUiModalFilter
+    | IUiModalHelp
     | IUiModalVariableInfo
     | IUiModalGeneral
     | IUiModalEditApi
@@ -149,6 +160,7 @@ export interface IUiControl {
         row: number | null;
         column: string | null;
         cellSelection: boolean;
+        highlight?: boolean;
     };
     select: {
         row: number | null;
@@ -166,6 +178,10 @@ export interface IUiControl {
     idCols: string[];
     mask: IMask | null;
     showLabels?: boolean;
+    search?: {
+        matches: { row: number; column: string }[];
+        activeMatch: { row: number; column: string } | null;
+    };
 }
 
 export interface IUiViewer {
@@ -173,7 +189,9 @@ export interface IUiViewer {
     validatorTab: 'validation' | 'results' | 'issues';
     filterInputMode: 'manual' | 'interactive';
     sidebarOpen: boolean;
+    defineSidebarOpen: boolean;
     bottomSection: 'dataset' | 'issues';
+    searchOpen: boolean;
 }
 
 export interface IUiValidation {
@@ -226,8 +244,10 @@ export interface IUiCompare {
     startCompare: boolean;
     fileBase: string | null;
     fileComp: string | null;
+    groupColumns: string[];
     customSettings: Partial<CompareSettings>;
     view: 'horizontal' | 'vertical';
+    paneMode: 'base' | 'both' | 'comp';
     resultTab: 'summary' | 'metadata' | 'data';
     showAllDifferences: boolean;
     info: {
@@ -272,6 +292,12 @@ export interface IRecentFile {
     path: string;
 }
 
+export interface IRecentDefineFile {
+    filename: string;
+    fullPath: string;
+    folder: string;
+}
+
 export interface ConverterData {
     configuration: ConversionConfig;
     destinationDir: string;
@@ -285,6 +311,7 @@ export interface ValidatorData {
         terminology: string[];
     };
     reports: { [id: string]: ValidationRunReport };
+    reportsLoaded: boolean;
     reportData: { [id: string]: ParsedValidationReport };
     reportFilters: {
         [id: string]: BasicFilter | null;
@@ -302,7 +329,11 @@ export interface CompareData {
             datasetDiff: DatasetDiff | null;
         };
     };
-    recentCompares: { fileBase: string; fileComp: string }[];
+    recentCompares: {
+        fileBase: string;
+        fileComp: string;
+        groupColumns?: string[];
+    }[];
 }
 
 export interface IData {
@@ -311,6 +342,7 @@ export interface IData {
     };
     recentFolders: string[];
     recentFiles: IRecentFile[];
+    recentDefineFiles: IRecentDefineFile[];
     filterData: {
         currentFilter: { [fileId: string]: BasicFilter };
         recentFilters: {

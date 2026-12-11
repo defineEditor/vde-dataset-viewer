@@ -3,8 +3,11 @@ import type {
     Theme as MuiTheme,
     ThemeOptions as MuiThemeOptions,
 } from '@mui/material/styles';
-import type { ResolvedThemeMode } from 'interfaces/theme';
-import { compositeOverBackground } from 'renderer/theme/themes/utils';
+import type { ResolvedThemeMode } from '@interfaces/theme';
+import {
+    compositeOverBackground,
+    buildSearchTableColors,
+} from '@renderer/theme/themes/utils';
 
 const buildDraculaGrey = (mode: ResolvedThemeMode): Record<string, string> => {
     if (mode === 'dark') {
@@ -106,6 +109,7 @@ const createDraculaPalette = (
                 isDarkMode ? 0.7 : 0.45,
                 backgroundDefault,
             ),
+            ...buildSearchTableColors(success, isDarkMode, backgroundDefault),
             pinShadow: alpha('#191a21', isDarkMode ? 0.62 : 0.16),
             resizeHandle: alpha(edgeColor, isDarkMode ? 0.62 : 0.4),
         },

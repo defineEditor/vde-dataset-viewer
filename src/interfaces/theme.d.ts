@@ -1,14 +1,8 @@
 import { Theme, ThemeOptions } from '@mui/material/styles';
+import { themePalettes } from '@/misc/constants';
 
 export type ThemeModePreference = 'system' | 'light' | 'dark';
-export type ThemePalette =
-    | 'normal'
-    | 'solarized'
-    | 'github'
-    | 'oneDark'
-    | 'dracula'
-    | 'matcha'
-    | 'catppuccin';
+export type ThemePalette = keyof typeof themePalettes;
 
 export type ResolvedThemeMode = Exclude<ThemeModePreference, 'system'>;
 
@@ -52,13 +46,16 @@ export interface ThemeTablePalette {
     annotatedBorder: string;
     highlightedAnnotatedCell: string;
     highlightedAnnotatedBorder: string;
+    searchMatchCell: string;
+    activeSearchMatchCell: string;
+    activeSearchMatchBorder: string;
     pinShadow: string;
     resizeHandle: string;
 }
 
 export type AppPaletteOptions = NonNullable<ThemeOptions['palette']>;
 
-declare module '@mui/material/styles/createPalette' {
+declare module '@mui/material/styles' {
     interface TypeBackground {
         subtle: string;
         chrome: string;

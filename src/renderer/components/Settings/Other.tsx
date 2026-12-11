@@ -7,8 +7,10 @@ import {
     FormControlLabel,
     Checkbox,
 } from '@mui/material';
-import { ISettings } from 'interfaces/common';
-import { styles } from 'renderer/components/Settings/styles';
+import { ISettings } from '@interfaces/common';
+import { styles } from '@components/Settings/styles';
+import { LoadingAnimationSelect } from '@components/Settings/LoadingAnimationSelect';
+import { themePalettes } from '@/misc/constants';
 
 interface OtherProps {
     settings: ISettings;
@@ -48,13 +50,11 @@ export const Other: React.FC<OtherProps> = ({ settings, onSettingChange }) => (
             }
             sx={styles.inputField}
         >
-            <MenuItem value="normal">Default</MenuItem>
-            <MenuItem value="solarized">Solarized</MenuItem>
-            <MenuItem value="github">GitHub</MenuItem>
-            <MenuItem value="oneDark">One Dark</MenuItem>
-            <MenuItem value="dracula">Dracula</MenuItem>
-            <MenuItem value="matcha">Matcha</MenuItem>
-            <MenuItem value="catppuccin">Catppuccin</MenuItem>
+            {Object.entries(themePalettes).map(([value, label]) => (
+                <MenuItem key={value} value={value}>
+                    {label}
+                </MenuItem>
+            ))}
         </TextField>
         <Stack spacing={0}>
             <FormControlLabel
@@ -144,25 +144,26 @@ export const Other: React.FC<OtherProps> = ({ settings, onSettingChange }) => (
                 onChange={onSettingChange}
                 sx={styles.lockFilePathFilter}
             />
+            <FormControlLabel
+                control={
+                    <Checkbox
+                        checked={settings.other.useReadStatForXptV5}
+                        onChange={onSettingChange}
+                        name="other.useReadStatForXptV5"
+                    />
+                }
+                label="Use ReadStat for XPTv5"
+                sx={{ mt: 1 }}
+            />
+            <Typography variant="caption" sx={styles.helperText}>
+                Use ReadStat for all XPT files instead of xport-js for XPT v5.
+            </Typography>
         </Stack>
         <Typography variant="h6">Animations</Typography>
-        <TextField
-            label="Loading Animation"
-            helperText="A loading animation to be displayed when data is being loaded"
-            name="other.loadingAnimation"
+        <LoadingAnimationSelect
             value={settings.other.loadingAnimation}
-            select
-            onChange={(event) =>
-                onSettingChange(event as React.ChangeEvent<HTMLInputElement>)
-            }
-            sx={styles.inputField}
-        >
-            <MenuItem value="santa">Santa</MenuItem>
-            <MenuItem value="cat">Cat</MenuItem>
-            <MenuItem value="dog">Dog</MenuItem>
-            <MenuItem value="normal">Normal</MenuItem>
-            <MenuItem value="random">Random</MenuItem>
-        </TextField>
+            onChange={onSettingChange}
+        />
         <Stack spacing={0}>
             <FormControlLabel
                 control={

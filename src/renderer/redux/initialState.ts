@@ -7,8 +7,8 @@ import {
     ConverterData,
     ValidatorData,
     CompareData,
-} from 'interfaces/common';
-import { paths } from 'misc/constants';
+} from '@interfaces/common';
+import { paths } from '@/misc/constants';
 
 export const settings: ISettings = {
     viewer: {
@@ -24,6 +24,7 @@ export const settings: ISettings = {
         showTypeIcons: false,
         copyWithHeaders: false,
         showLabels: false,
+        showColumnTooltips: true,
         debug: false,
         autoReload: false,
     },
@@ -57,6 +58,7 @@ export const settings: ISettings = {
         disableUiAnimation: false,
         createLockFile: false,
         lockFilePathFilter: '',
+        useReadStatForXptV5: false,
     },
     validator: {
         validatorPath: '',
@@ -67,10 +69,11 @@ export const settings: ISettings = {
     },
     define: {
         stylesheetShowComments: false,
+        useCustomStylesheet: false,
+        customStylesheetPath: '',
     },
     compare: {
         tolerance: 10e-12,
-        idColumns: [],
         maxDiffCount: 100,
         maxColumnDiffCount: 50,
         ignorePattern: '',
@@ -90,7 +93,9 @@ export const ui: IUi = {
         validatorTab: 'validation',
         filterInputMode: 'manual',
         sidebarOpen: false,
+        defineSidebarOpen: false,
         bottomSection: 'dataset',
+        searchOpen: false,
     },
     modals: [],
     snackbar: {
@@ -122,7 +127,9 @@ export const ui: IUi = {
         startCompare: false,
         fileBase: null,
         fileComp: null,
+        groupColumns: [],
         view: 'horizontal',
+        paneMode: 'both',
         resultTab: 'data',
         showAllDifferences: false,
         info: {},
@@ -177,6 +184,7 @@ export const validator: ValidatorData = {
     },
     selectedFiles: [],
     reports: {},
+    reportsLoaded: false,
     reportData: {},
     reportFilters: {},
     lastReportSaveFolder: '',
@@ -191,6 +199,7 @@ export const data: IData = {
     loadedRecords: {},
     recentFolders: [],
     recentFiles: [],
+    recentDefineFiles: [],
     filterData: {
         currentFilter: {},
         recentFilters: [],

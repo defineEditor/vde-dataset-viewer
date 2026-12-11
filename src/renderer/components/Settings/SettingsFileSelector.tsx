@@ -1,6 +1,6 @@
 import React from 'react';
-import FileSelector from 'renderer/components/Common/SingleFileSelector';
-import { styles } from 'renderer/components/Settings/styles';
+import FileSelector from '@components/Common/SingleFileSelector';
+import { styles } from '@components/Settings/styles';
 
 const SettingsFileSelector: React.FC<{
     name: string;
@@ -24,6 +24,7 @@ const SettingsFileSelector: React.FC<{
         >,
     ) => void;
     helperText?: string;
+    disabled?: boolean;
 }> = ({
     name,
     label,
@@ -32,6 +33,7 @@ const SettingsFileSelector: React.FC<{
     onSelectDestination,
     onChange,
     helperText = undefined,
+    disabled = false,
 }) => {
     const handleSelectDestination = () => {
         onSelectDestination(value, type, name, onChange);
@@ -48,6 +50,7 @@ const SettingsFileSelector: React.FC<{
             onSelectDestination={handleSelectDestination}
             onClean={handleClean}
             helperText={helperText}
+            disabled={disabled}
             sx={styles.inputFieldLong}
         />
     );

@@ -1,6 +1,7 @@
 export const modals = {
     GOTO: 'GOTO',
     COMMANDLINE: 'COMMANDLINE',
+    HELP: 'HELP',
     DATASETINFO: 'DATASETINFO',
     FILTER: 'FILTER',
     APPUPDATE: 'APPUPDATE',
@@ -31,6 +32,30 @@ export const mainTaskTypes = {
     CONVERT: 'convert',
     VALIDATE: 'validate',
     COMPARE: 'compare',
+} as const;
+
+export const inputFileExtension = [
+    'xpt',
+    'sas7bdat',
+    'sav',
+    'dta',
+    'zsav',
+    'por',
+    'json',
+    'ndjson',
+    'dsjc',
+    'rdata',
+    'rds',
+] as const;
+
+export const themePalettes = {
+    normal: 'Default',
+    solarized: 'Solarized',
+    github: 'GitHub',
+    oneDark: 'One Dark',
+    dracula: 'Dracula',
+    matcha: 'Matcha',
+    catppuccin: 'Catppuccin',
 } as const;
 
 export type ModalType = (typeof modals)[keyof typeof modals];

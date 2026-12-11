@@ -1,4 +1,5 @@
 /* eslint global-require: off, no-console: off, promise/always-return: off */
+import fs from 'fs';
 import path from 'path';
 import {
     app,
@@ -6,27 +7,29 @@ import {
     shell,
     ipcMain,
     IpcMainInvokeEvent,
+    protocol,
+    net,
 } from 'electron';
-import StoreManager from 'main/managers/storeManager';
+import {
+    installExtension,
+    REDUX_DEVTOOLS,
+    REACT_DEVELOPER_TOOLS,
+} from 'electron-devtools-installer';
+import StoreManager from '@/main/managers/storeManager';
 import {
     resolveHtmlPath,
     writeToClipboard,
     resizeWindow,
     getDeveloperInfo,
     parseArgs,
-} from 'main/utils';
-import {
-    installExtension,
-    REDUX_DEVTOOLS,
-    REACT_DEVELOPER_TOOLS,
-} from 'electron-devtools-installer';
-import { checkForUpdates, downloadUpdate } from 'main/appUpdate';
-import FileManager from 'main/managers/fileManager';
-import NetManager from 'main/managers/netManager';
-import TaskManager from 'main/managers/taskManager';
-import ReportManager from 'main/managers/reportManager';
-import DefineXmlManager from 'main/managers/defineXmlManager';
-import { MainTask, NewWindowProps } from 'interfaces/main';
+} from '@/main/utils/utils';
+import { checkForUpdates, downloadUpdate } from '@/main/appUpdate';
+import FileManager from '@/main/managers/fileManager';
+import NetManager from '@/main/managers/netManager';
+import TaskManager from '@/main/managers/taskManager';
+import ReportManager from '@/main/managers/reportManager';
+import DefineXmlManager from '@/main/managers/defineXmlManager';
+import { MainTask, NewWindowProps } from '@interfaces/main';
 
 let mainWindow: BrowserWindow | null = null;
 const openedWindows = new Set<BrowserWindow>();
@@ -101,6 +104,22 @@ if (isDebug) {
     sourceMapSupport.install();
 }
 
+protocol.registerSchemesAsPrivileged([
+    {
+        scheme: 'media',
+        privileges: {
+            standard: true,
+            secure: true,
+            supportFetchAPI: true,
+            stream: true,
+        },
+    },
+]);
+
+const RESOURCES_PATH = app.isPackaged
+    ? path.join(process.resourcesPath, 'assets')
+    : path.join(__dirname, path.normalize('../../assets'));
+
 app.whenReady()
     .then(async () => {
         if (isDebug) {
@@ -124,10 +143,6 @@ const createWindow = async (
     position?: 'top' | 'bottom' | 'left' | 'right',
     props?: NewWindowProps,
 ): Promise<BrowserWindow | null> => {
-    const RESOURCES_PATH = app.isPackaged
-        ? path.join(process.resourcesPath, 'assets')
-        : path.join(__dirname, '../../assets');
-
     const getAssetPath = (...paths: string[]): string => {
         return path.join(RESOURCES_PATH, ...paths);
     };
@@ -263,12 +278,13 @@ app.on('window-all-closed', () => {
 
 app.whenReady()
     .then(async () => {
+        // Event handlers
         const fileManager = new FileManager();
         const storeManager = new StoreManager();
         const netManager = new NetManager();
         const reportManager = new ReportManager(reportsDirectory);
         const taskManager = new TaskManager({ reportsDirectory });
-        const defineXmlManager = new DefineXmlManager();
+        const defineXmlManager = new DefineXmlManager(RESOURCES_PATH);
         ipcMain.handle('main:openFile', fileManager.handleFileOpen);
         ipcMain.handle('main:fetch', netManager.fetch);
         ipcMain.handle('main:closeFile', fileManager.handleFileClose);
@@ -300,9 +316,14 @@ app.whenReady()
             reportManager.showValidationLog,
         );
         ipcMain.handle('read:getMetadata', fileManager.handleGetMetadata);
+        ipcMain.handle('read:getFileColumns', fileManager.getFileColumns);
         ipcMain.handle(
             'read:getObservations',
             fileManager.handleGetObservations,
+        );
+        ipcMain.handle(
+            'read:countFilteredRecords',
+            fileManager.handleCountFilteredRecords,
         );
         ipcMain.handle(
             'read:getUniqueValues',
@@ -310,18 +331,26 @@ app.whenReady()
         );
         ipcMain.handle('store:save', storeManager.save);
         ipcMain.handle('store:load', storeManager.load);
+        ipcMain.handle('store:loadReports', storeManager.loadReports);
+        ipcMain.handle('store:saveReport', storeManager.saveReport);
+        ipcMain.handle('store:removeReport', storeManager.removeReport);
         ipcMain.handle('main:openFileDialog', fileManager.openFileDialog);
         ipcMain.handle(
             'main:openDirectoryDialog',
             fileManager.openDirectoryDialog,
         );
         ipcMain.handle('main:getFilesInfo', fileManager.getFilesInfo);
+        ipcMain.handle('main:getFolderFiles', fileManager.getFolderFiles);
         ipcMain.handle('main:openDefineXml', defineXmlManager.openDefineXml);
         ipcMain.handle(
             'main:getDefineXmlContent',
             defineXmlManager.getDefineXmlContent,
         );
         ipcMain.handle('main:closeDefineXml', defineXmlManager.closeDefineXml);
+        ipcMain.handle(
+            'main:saveDefineXmlAsHtml',
+            defineXmlManager.saveDefineXmlAsHtml,
+        );
         ipcMain.handle(
             'main:startTask',
             (event: IpcMainInvokeEvent, task: MainTask) => {
@@ -343,14 +372,20 @@ app.whenReady()
         ipcMain.handle('main:getVersion', (_event: IpcMainInvokeEvent) => {
             return app.getVersion();
         });
-        ipcMain.handle('main:openInDefaultApplication', (_event, filePath) => {
+        ipcMain.handle('main:openInDefaultApplication', (event, filePath) => {
+            const actualFilePath = filePath.replace(/(.*)(#.*$)/, '$1');
+            if (!fs.existsSync(actualFilePath)) {
+                if (event.sender) {
+                    event.sender.send('renderer:snackbarMessage', {
+                        type: 'error',
+                        message: `File does not exist: ${actualFilePath}`,
+                    });
+                }
+                return '';
+            }
+
             // If it is PDF file, open in a new window within the app
-            if (
-                filePath
-                    .replace(/(.*)(#.*$)/, '$1')
-                    .toLowerCase()
-                    .endsWith('.pdf')
-            ) {
+            if (actualFilePath.toLowerCase().endsWith('.pdf')) {
                 const newWindow: BrowserWindow | null = new BrowserWindow({
                     show: false,
                     autoHideMenuBar: true,
@@ -396,10 +431,43 @@ app.whenReady()
                 _event.sender.stopFindInPage('clearSelection');
             }
         });
+        ipcMain.handle('main:openDevTools', (event: IpcMainInvokeEvent) => {
+            if (event.sender) {
+                event.sender.openDevTools();
+            }
+        });
         ipcMain.handle('main:getDeveloperInfo', async () => {
             const developerInfo = await getDeveloperInfo(fileManager);
             return developerInfo;
         });
+
+        protocol.handle('media', (request) => {
+            // Extract file path from URL (e.g., media:///C:/path/to/video.mp4)
+            // Strip scheme prefix 'media://' or 'media:///'
+            const filePath = path.resolve(
+                path.join(
+                    RESOURCES_PATH,
+                    path.normalize(
+                        decodeURIComponent(
+                            request.url.replace(/^media:\/\/\/?/, ''),
+                        ),
+                    ),
+                ),
+            );
+
+            if (filePath.startsWith(RESOURCES_PATH)) {
+                // Resolve absolute path and convert to file:// URL for net.fetch
+                const fileUrl = `file://${filePath}`;
+
+                // net.fetch automatically supports byte-range requests for HTML5 video
+                return net.fetch(fileUrl);
+            }
+
+            // If the file path is outside the allowed directory, return a 403 response
+            return new Response('Incorrect path', { status: 403 });
+        });
+
+        // Create the main window
         mainWindow = await createWindow(
             fileToOpen,
             undefined,
