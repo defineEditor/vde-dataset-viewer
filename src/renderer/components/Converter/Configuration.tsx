@@ -84,6 +84,9 @@ const Converter: React.FC<{
     const [updateMetadata, setUpdateMetadata] = useState(false);
 
     const settings = useAppSelector((state) => state.settings.converter);
+    const useReadStatForXptV5 = useAppSelector(
+        (state) => state.settings.other.useReadStatForXptV5,
+    );
     const converterData = useAppSelector((state) => state.data.converter);
 
     const handleOutputFormat = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -219,6 +222,7 @@ const Converter: React.FC<{
                 destinationDir,
                 updateMetadata,
                 metadata: updateMetadata ? metadata : {},
+                useReadStatForXptV5,
                 ...settings,
             },
         };

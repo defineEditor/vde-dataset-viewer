@@ -11,6 +11,7 @@ import {
     TableSortLabel,
     IconButton,
     Tooltip,
+    Portal,
 } from '@mui/material';
 import { Theme } from '@mui/material/styles';
 import {
@@ -924,10 +925,12 @@ const DatasetViewUI: React.FC<{
                 </TableBody>
             </Table>
             {isLoading && (
-                <Box sx={getLoadingStyle(settings)}>
-                    <Loading />
-                    <Box sx={styles.sponsored}>Sponsored by:</Box>
-                </Box>
+                <Portal>
+                    <Box sx={getLoadingStyle(settings)}>
+                        <Loading />
+                        <Box sx={styles.sponsored}>Sponsored by:</Box>
+                    </Box>
+                </Portal>
             )}
         </Paper>
     );

@@ -144,6 +144,20 @@ export const Other: React.FC<OtherProps> = ({ settings, onSettingChange }) => (
                 onChange={onSettingChange}
                 sx={styles.lockFilePathFilter}
             />
+            <FormControlLabel
+                control={
+                    <Checkbox
+                        checked={settings.other.useReadStatForXptV5}
+                        onChange={onSettingChange}
+                        name="other.useReadStatForXptV5"
+                    />
+                }
+                label="Use ReadStat for XPTv5"
+                sx={{ mt: 1 }}
+            />
+            <Typography variant="caption" sx={styles.helperText}>
+                Use ReadStat for all XPT files instead of xport-js for XPT v5.
+            </Typography>
         </Stack>
         <Typography variant="h6">Animations</Typography>
         <LoadingAnimationSelect

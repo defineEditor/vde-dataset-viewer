@@ -312,6 +312,7 @@ export const startValidation = async (
                 destinationDir,
                 updateMetadata: false,
                 metadata: {},
+                useReadStatForXptV5: settings.other.useReadStatForXptV5,
                 ...settings.converter,
             },
         };

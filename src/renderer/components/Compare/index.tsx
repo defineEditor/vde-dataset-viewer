@@ -74,6 +74,9 @@ const Compare: React.FC = () => {
     const viewerPageSize = useAppSelector(
         (state) => state.settings.viewer.pageSize,
     );
+    const useReadStatForXptV5 = useAppSelector(
+        (state) => state.settings.other.useReadStatForXptV5,
+    );
 
     const fileBase = useAppSelector(
         (state) => state.data.compare.data[currentCompareId]?.fileBase,
@@ -156,6 +159,7 @@ const Compare: React.FC = () => {
                     encoding: 'default',
                     bufferSize: 10000,
                     pageSize: viewerPageSize,
+                    useReadStatForXptV5,
                 },
                 filterData: currentFilter,
             };
@@ -263,6 +267,7 @@ const Compare: React.FC = () => {
         settings,
         customSettings,
         viewerPageSize,
+        useReadStatForXptV5,
     ]);
 
     if (isComparing) {

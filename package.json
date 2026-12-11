@@ -283,6 +283,7 @@
                 "!node_modules/js-stream-statdata/prebuilds/!(linux-${arch}){,/**/*}"
             ],
             "target": [
+                "deb",
                 "AppImage"
             ],
             "category": "Viewer"

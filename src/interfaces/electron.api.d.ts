@@ -37,6 +37,7 @@ export interface ElectronApi {
             autoReload?: boolean;
             createLockFile?: boolean;
             lockFilePathFilter?: string;
+            useReadStatForXptV5?: boolean;
         },
     ) => Promise<{
         fileId: string;
@@ -57,6 +58,7 @@ export interface ElectronApi {
     getFileColumns: (
         filePath: string,
         encoding: BufferEncoding | 'default',
+        useReadStatForXptV5?: boolean,
     ) => Promise<ItemDescription[]>;
     getData: (
         fileId: string,

@@ -21,6 +21,7 @@ import Filter from 'js-array-filter';
 import crypto from 'crypto';
 import path from 'path';
 import FileWatcher from '@/main/managers/fileWatcher';
+import { createXptReader } from '@/main/utils/xptReader';
 import { inputFileExtension } from '@/misc/constants';
 
 const getHash = (str: string, lastModified: number): string => {
@@ -89,6 +90,7 @@ class FileManager {
             autoReload?: boolean;
             createLockFile?: boolean;
             lockFilePathFilter?: string;
+            useReadStatForXptV5?: boolean;
         },
     ): Promise<IOpenFile> => {
         const {
@@ -99,6 +101,7 @@ class FileManager {
             autoReload,
             createLockFile,
             lockFilePathFilter,
+            useReadStatForXptV5,
         } = fileSettings;
 
         if (folderPath) {
@@ -218,7 +221,7 @@ class FileManager {
         let data: DatasetJson | DatasetXpt | DatasetReadStat | DatasetRData;
         try {
             if (type === 'xpt') {
-                data = new DatasetXpt(newFile.path);
+                data = createXptReader(newFile.path, useReadStatForXptV5);
             } else if (
                 ['sas7bdat', 'sav', 'dta', 'zsav', 'por'].includes(type)
             ) {
@@ -404,6 +407,7 @@ class FileManager {
         _event: IpcMainInvokeEvent,
         filePath: string,
         encoding: BufferEncoding | 'default' = 'utf8',
+        useReadStatForXptV5 = false,
     ): Promise<ItemDescription[]> => {
         if (!filePath || !fs.existsSync(filePath)) {
             throw new Error(`File not found: ${filePath}`);
@@ -413,9 +417,11 @@ class FileManager {
         try {
             let metadata: DatasetJsonMetadata;
             if (extension === 'xpt') {
-                metadata = await new DatasetXpt(filePath).getMetadata(
-                    'dataset-json1.1',
-                );
+                const reader = createXptReader(filePath, useReadStatForXptV5);
+                metadata =
+                    reader instanceof DatasetXpt
+                        ? await reader.getMetadata('dataset-json1.1')
+                        : await reader.getMetadata();
             } else if (
                 ['sas7bdat', 'sav', 'dta', 'zsav', 'por'].includes(
                     extension || '',

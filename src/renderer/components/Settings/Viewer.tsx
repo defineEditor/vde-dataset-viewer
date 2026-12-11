@@ -382,7 +382,7 @@ export const Viewer: React.FC<ViewerProps> = ({
                 value={
                     settings.define.useCustomStylesheet
                         ? settings.define.customStylesheetPath
-                        : 'Standard industry stylesheet developed by Lex Jansen'
+                        : 'Using standard industry stylesheet developed by Lex Jansen'
                 }
                 disabled={!settings.define.useCustomStylesheet}
                 onSelectDestination={handleSelectStylesheet}

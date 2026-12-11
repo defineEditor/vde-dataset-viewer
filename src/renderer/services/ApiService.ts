@@ -214,6 +214,7 @@ class ApiService {
         const autoReload = settings.viewer.autoReload || false;
         const createLockFile = settings.other.createLockFile || false;
         const lockFilePathFilter = settings.other.lockFilePathFilter || '';
+        const useReadStatForXptV5 = settings.other.useReadStatForXptV5 || false;
 
         const response = await window.electron.openFile('local', {
             encoding,
@@ -223,6 +224,7 @@ class ApiService {
             autoReload,
             createLockFile,
             lockFilePathFilter,
+            useReadStatForXptV5,
         });
         if (response === null) {
             return {
@@ -859,6 +861,7 @@ class ApiService {
         return window.electron.getFileColumns(
             filePath,
             settings.other.inEncoding,
+            settings.other.useReadStatForXptV5,
         );
     };
 
