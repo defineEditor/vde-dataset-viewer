@@ -218,7 +218,14 @@ class FileManager {
         let data: DatasetJson | DatasetXpt | DatasetReadStat | DatasetRData;
         try {
             if (type === 'xpt') {
-                data = new DatasetXpt(newFile.path);
+                // Check whether it is v5 or v8
+                const check = new DatasetReadStat(newFile.path);
+                const format = check.getFormat();
+                if (format === 'xpt-v5') {
+                    data = new DatasetXpt(newFile.path);
+                } else {
+                    data = new DatasetReadStat(newFile.path);
+                }
             } else if (
                 ['sas7bdat', 'sav', 'dta', 'zsav', 'por'].includes(type)
             ) {

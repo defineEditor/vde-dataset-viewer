@@ -630,7 +630,14 @@ const openFile = (filePath: string, encoding: BufferEncoding | 'default') => {
     let data: DatasetJson | DatasetXpt | DatasetReadStat | DatasetRData;
     try {
         if (extension === 'xpt') {
-            data = new DatasetXpt(filePath);
+            // Check whether it is v5 or v8
+            const check = new DatasetReadStat(filePath);
+            const format = check.getFormat();
+            if (format === 'xpt-v5') {
+                data = new DatasetXpt(filePath);
+            } else {
+                data = new DatasetReadStat(filePath);
+            }
         } else if (
             ['sas7bdat', 'sav', 'dta', 'zsav', 'por'].includes(extension || '')
         ) {

@@ -773,7 +773,10 @@ process.parentPort.once(
             options.destinationDir = tempDir;
         }
 
-        if (file.format === 'xpt') {
+        // Check whether XPT is v5 or v8
+        const check = new DatasetReadStat(file.fullPath);
+        const format = check.getFormat();
+        if (format === 'xpt-v5') {
             await convertXpt(file, options, sendMessage);
         } else if (
             file.format === 'json' ||
@@ -782,9 +785,16 @@ process.parentPort.once(
         ) {
             await convertJson(file, options, sendMessage);
         } else if (
-            ['sas7bdat', 'sav', 'dta', 'zsav', 'por', 'rdata', 'rds'].includes(
-                file.format,
-            )
+            [
+                'sas7bdat',
+                'sav',
+                'dta',
+                'zsav',
+                'por',
+                'rdata',
+                'rds',
+                'xpt',
+            ].includes(file.format)
         ) {
             await convertStatData(file, options, sendMessage);
         }
