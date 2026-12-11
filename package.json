@@ -283,7 +283,7 @@
                 "!node_modules/js-stream-statdata/prebuilds/!(linux-${arch}){,/**/*}"
             ],
             "target": [
-                "dmg",
+                "deb",
                 "AppImage"
             ],
             "category": "Viewer"
